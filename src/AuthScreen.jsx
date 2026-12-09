@@ -19,7 +19,7 @@ function CardBackground() {
 function HeroPanel({ type, activeView, title, text, buttonText, onToggle }) {
   const active = type === activeView;
   return <section className={'login-hero ' + type} data-active={active} inert={!active} aria-hidden={!active}>
-    <span className="login-brand"><BookOpenText size={18}/> Folio</span>
+    <h1 className="login-brand"><BookOpenText size={18}/> Folio</h1>
     <h2>{title}</h2><p>{text}</p>
     <button type="button" onClick={onToggle}>{buttonText}</button>
   </section>;
@@ -68,7 +68,6 @@ function FormPanel({ type, active, reset, onReset, onBack }) {
 
   return <section className={'login-form ' + type} data-active={active} inert={!active} aria-hidden={!active}>
     <h1 ref={title} tabIndex={-1}>{reset ? 'Reset password' : register ? 'Sign Up' : 'Login'}</h1>
-    <p>{reset ? 'Enter your account email address.' : 'Or use your email address'}</p>
     <form key={reset ? 'reset' : type} onSubmit={submit} onChange={event => {
       event.currentTarget.elements.confirm?.setCustomValidity('');
       setMessage('');
