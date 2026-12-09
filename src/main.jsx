@@ -1,23 +1,27 @@
+import {
+  Camera, UserRound, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenText, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, CircleAlert, LogIn, CloudUpload, FileText, Moon, PanelLeftClose, PanelLeftOpen, Plus, ReceiptText, ScanLine, Search, Send, Settings, Sparkles, Sun, Wallet, X, ShoppingBasket, Zap, ShoppingBag, Coffee, TrainFront
+} from 'lucide-react';
 import AuthScreen from './AuthScreen.jsx';
-import { Camera, UserRound } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenText,
-  CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, CircleAlert,
-  LogIn, CloudUpload, FileText, LayoutGrid, List, Menu, Moon, PanelLeftClose, PanelLeftOpen,
-  Plus, ReceiptText, ScanLine, Search, Send, Settings, Sparkles, Sun, Wallet, X,
-  ShoppingBasket, Zap, ShoppingBag, Coffee, TrainFront,
-} from 'lucide-react';
 import '@fontsource-variable/inter';
+import overview from './assets/overview.svg';
+import transactions from './assets/transactions.svg';
+import insights from './assets/insights.svg';
+import scanBill from './assets/scan_bill.svg';
+import assistant from './assets/assistant.svg';
+import settings from './assets/settings.svg';
 import './style.css';
 import { categories, colors, dateLabel, exportCSV, money, monthLabel, months,
   newRecord, ranks, seed, statuses, sum } from './data.js';
 
 const navigation = [
-  ['overview', 'Overview', LayoutGrid], ['transactions', 'Transactions', List],
-  ['scan', 'Scan a bill', ScanLine], ['insights', 'Insights', ChartNoAxesColumnIncreasing],
-  ['assistant', 'AI assistant', Sparkles], ['settings', 'Settings', Settings],
+  ['overview', 'Overview', <img src={overview} alt="" className="nav-icon" width={22} height={22} />],
+  ['transactions', 'Transactions', <img src={transactions} alt="" className="nav-icon" width={22} height={22} />],
+  ['scan', 'Scan a bill', <img src={scanBill} alt="" className="nav-icon" width={22} height={22} />],
+  ['insights', 'Insights', <img src={insights} alt="" className="nav-icon" width={22} height={22} />],
+  ['assistant', 'AI assistant', <img src={assistant} alt="" className="nav-icon" width={22} height={22} />],
+  ['settings', 'Settings', <img src={settings} alt="" className="nav-icon" width={22} height={22} />],
 ];
 const categoryIcons = [ShoppingBasket, ShoppingBag, Zap, Coffee, TrainFront, ReceiptText];
 
@@ -29,11 +33,16 @@ function useMoney() {
 
 function useStored(key, fallback) {
   const [value, setValue] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('ledger' + key)) ?? fallback; }
+    try {
+      const stored = localStorage.getItem('folio.' + key)
+        ?? localStorage.getItem('ledger.' + key)
+        ?? localStorage.getItem('ledger' + key);
+      return JSON.parse(stored) ?? fallback;
+    }
     catch { return fallback; }
   });
   useEffect(() => {
-    try { localStorage.setItem('ledger' + key, JSON.stringify(value)); } catch { /* Browser storage may be unavailable. */ }
+    try { localStorage.setItem('folio.' + key, JSON.stringify(value)); } catch { /* Browser storage may be unavailable. */ }
   }, [key, value]);
   return [value, setValue];
 }
@@ -281,7 +290,7 @@ function Assistant({ rows, month, budget, period }) {
   return <>
     <Heading title="AI assistant" subtitle="Ask questions about your recorded expenses">{period}</Heading>
     <section className={'assistant-thread ' + (messages.length ? 'has-messages' : 'is-empty')}>
-      {messages.length === 0 && <div className="assistant-welcome"><span className="assistant-mark"><Sparkles size={26}/></span><h2>What would you like to know?</h2><p>Explore your expenses for {monthLabel(month)}.</p></div>}
+      {messages.length === 0 && <div className="assistant-welcome"><span className="assistant-mark"><img src={assistant} alt="" /></span><h2>What would you like to know?</h2><p>Explore your expenses for {monthLabel(month)}</p></div>}
       {messages.length > 0 && <div className="messages" ref={messagesEl} aria-live="polite">{messages.map(({ question, answer }, i) => <React.Fragment key={i}><p className="bubble user">{question}</p><div className="assistant-answer"><Sparkles size={17}/><p>{answer}</p></div></React.Fragment>)}</div>}
       <form className="chat-form" onSubmit={(event) => { event.preventDefault(); ask(query); }}>
         <textarea aria-label="Ask a question" rows={2} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); ask(query); } }} placeholder="Ask about your expenses…" maxLength={300}/>
@@ -361,7 +370,7 @@ function Preferences({ profile, setProfile, budget, setBudget, notify, exportRow
   const [alerts, setAlerts] = useStored('notification-preferences', { invoice:true, summary:true, email:false });
   const [editing, setEditing] = useState('');
   return <>
-    <Heading title="Settings" subtitle="Manage your Ledger preferences"/>
+    <Heading title="Settings" subtitle="Manage your Folio preferences"/>
     <div className="settings-board">
       <ProfileCard {...{ notify, profile, setProfile }}/>
       <div className="settings-stack">
@@ -384,13 +393,13 @@ function Preferences({ profile, setProfile, budget, setBudget, notify, exportRow
           </form>
         </section>
         <section className="card settings-box account-actions"><div className="setting-line"><div><h2>Feedback</h2><p>Share feedback by email</p></div><Button onClick={() => setEditing('Feedback')}>Write feedback</Button></div>
-          <div className="setting-line"><div><h2>Sign out</h2><p>End your Ledger session</p></div><a className="button" href={import.meta.env.VITE_SIGN_OUT_URL || '/signout-with-chatgpt?return_to=%2F'} target="_top">Sign out</a></div>
+          <div className="setting-line"><div><h2>Sign out</h2><p>End your Folio session</p></div><a className="button" href={import.meta.env.VITE_SIGN_OUT_URL || '/signout-with-chatgpt?return_to=%2F'} target="_top">Sign out</a></div>
         </section>
       </div>
     </div>
     {editing === 'Delete transactions' && <Dialog title={editing} close={() => setEditing('')}><p>Delete all transactions saved in this browser? This cannot be undone.</p><div className="settings-buttons"><Button onClick={() => setEditing('')}>Cancel</Button><Button variant="primary" onClick={() => { clearRows(); setEditing(''); notify('Transactions deleted'); }}>Delete transactions</Button></div></Dialog>}
     {editing === 'Feedback' && <Dialog title={editing} close={() => setEditing('')}>
-        <div className="feedback-form"><label>Your feedback<textarea rows={5} maxLength={1500} value={feedback} onChange={event => setFeedback(event.target.value)}/></label><p>Choose a recipient in your email app.</p><a className="button" href={feedback.trim() ? 'mailto:' + encodeURIComponent(import.meta.env.VITE_FEEDBACK_EMAIL || '') + '?subject=Ledger%20feedback&body=' + encodeURIComponent(feedback) : undefined} aria-disabled={!feedback.trim()}>Open email draft</a></div>
+        <div className="feedback-form"><label>Your feedback<textarea rows={5} maxLength={1500} value={feedback} onChange={event => setFeedback(event.target.value)}/></label><p>Choose a recipient in your email app.</p><a className="button" href={feedback.trim() ? 'mailto:' + encodeURIComponent(import.meta.env.VITE_FEEDBACK_EMAIL || '') + '?subject=Folio%20feedback&body=' + encodeURIComponent(feedback) : undefined} aria-disabled={!feedback.trim()}>Open email draft</a></div>
       </Dialog>}
   </>;
 }
@@ -473,7 +482,7 @@ function App() {
   const available = [...new Set([...months, ...sorted.map((entry) => entry.date.slice(0, 7))])].sort().reverse();
   const period = <Period month={month} setMonth={setMonth} available={available}/>;
   const select = (entry) => setModal({ entry });
-  const navLink = ([id, name, Icon]) => <a href={'#' + id} key={id} title={collapsed ? name : undefined} aria-current={page === id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(id); }}><Icon size={18}/><span>{name}</span></a>;
+  const navLink = ([id, name, Icon]) => <a href={'#' + id} key={id} title={collapsed ? name : undefined} aria-current={page === id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(id); }}>{Icon}<span>{name}</span></a>;
 
   if (page === "auth") return <AuthScreen/>;
   return <NumberFormatContext.Provider value={format}><div className={`app ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer-open' : ''}`}>
@@ -485,7 +494,7 @@ function App() {
       <div className="sidebar-footer"><div className="workspace"><span className="avatar" aria-hidden="true">{profile.photo ? <img src={profile.photo} alt=""/> : displayName[0].toLocaleUpperCase()}</span><span className="workspace-text"><strong title={displayName}>{displayName}</strong><small>Private workspace</small></span></div></div>
     </aside>
     <div className="main-shell">
-      <header className="topbar"><div className="breadcrumbs"><button ref={menuButton} className="icon-button mobile-menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>{drawer ? <X size={18}/> : <BookOpenText size={18}/>}</button><button className="crumb-brand" aria-label="Open Ledger sidebar" onClick={() => setCollapsed(false)}><BookOpenText size={15}/></button><span className="crumb-root">Workspace</span><ChevronRight size={13} className="crumb-root"/><strong>{navigation.find(([id]) => id === page)[1]}</strong></div><div className="top-actions"><IconButton icon={dark ? Sun : Moon} label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => setTheme(dark ? 'light' : 'dark')}/><Button icon={LogIn} variant="primary" onClick={() => go('auth')}>Log In</Button><Button icon={ScanLine} variant="primary" onClick={() => go('scan')}>Scan a bill</Button></div></header>
+      <header className="topbar"><div className="breadcrumbs"><button ref={menuButton} className="icon-button mobile-menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>{drawer ? <X size={18}/> : <BookOpenText size={18}/>}</button><button className="crumb-brand" aria-label="Open Folio sidebar" onClick={() => setCollapsed(false)}><BookOpenText size={15}/></button><span className="crumb-root">Workspace</span><ChevronRight size={13} className="crumb-root"/><strong>{navigation.find(([id]) => id === page)[1]}</strong></div><div className="top-actions"><IconButton icon={dark ? Sun : Moon} label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => setTheme(dark ? 'light' : 'dark')}/><Button icon={LogIn} variant="primary" onClick={() => go('auth')}>Log In</Button><Button icon={ScanLine} variant="primary" onClick={() => go('scan')}>Scan a bill</Button></div></header>
       <main id="main" ref={view} tabIndex={-1}><div className="page" key={page}>
         {page === 'overview' && <Overview {...{rows, month, previous, budget, period, go}} review={() => { go('transactions'); setFilters({ ...initialFilters, status:statuses[1], month }); }} onSelect={select} exportRows={() => download(rows)}/>}
         {page === 'transactions' && <Transactions rows={sorted} filters={filters} update={(change) => setFilters((current) => ({ ...current, ...change }))} onSelect={select} onAdd={() => select(newRecord())} exportRows={() => download(sorted)}/>}
