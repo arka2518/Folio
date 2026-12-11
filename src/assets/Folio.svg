@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs><filter id="shadow" x="-35%" y="-35%" width="180%" height="190%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<rect x="8" y="8" width="240" height="240" rx="52" fill="#ECDFCC"/>
+<g transform="translate(128 128) scale(.78) translate(-128 -128)">
+<g transform="rotate(-14 128 128)">
+<path fill="#181C14" opacity=".65" filter="url(#shadow)" transform="translate(6 9)" d="M65 27H185Q198 27 198 40V216Q198 229 185 229H65Q43 229 43 207V49Q43 27 65 27Z"/>
+<g transform="translate(0 55)" fill="none" stroke-linecap="round"><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#181C14" stroke-width="6" opacity=".24" transform="translate(1 2)"/><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#3C3D37" stroke-width="5"/></g>
+<g transform="translate(0 96)" fill="none" stroke-linecap="round"><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#181C14" stroke-width="6" opacity=".24" transform="translate(1 2)"/><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#3C3D37" stroke-width="5"/></g>
+<g transform="translate(0 137)" fill="none" stroke-linecap="round"><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#181C14" stroke-width="6" opacity=".24" transform="translate(1 2)"/><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#3C3D37" stroke-width="5"/></g>
+<g transform="translate(0 178)" fill="none" stroke-linecap="round"><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#181C14" stroke-width="6" opacity=".24" transform="translate(1 2)"/><ellipse cx="47" cy="0" rx="18" ry="10" stroke="#3C3D37" stroke-width="5"/></g>
+<!-- Back cover and page block -->
+<path fill="#3C3D37" d="M65 31H185Q199 31 199 45V215Q199 229 185 229H65Q43 229 43 207V53Q43 31 65 31Z"/>
+<!-- Layered paper stack, exposed on the right and bottom -->
+<path fill="#B9B3A2" d="M68 42H190Q194 42 194 47V213Q194 223 184 223H68Q53 223 53 208V57Q53 42 68 42Z"/>
+<path fill="#D2C6B4" d="M68 40H188Q192 40 192 45V209Q192 219 182 219H68Q53 219 53 204V55Q53 40 68 40Z"/>
+<path fill="#ECDFCC" d="M68 37H184Q188 37 188 42V205Q188 215 178 215H68Q53 215 53 200V52Q53 37 68 37Z"/>
+<path fill="none" stroke="#697565" stroke-width="1.15" stroke-linecap="round" opacity=".65" d="M190 77V100 M192 77V100 M190 150V206 M192 150V208 M70 217H181Q188 217 190 212 M70 220H183Q190 220 192 214"/>
+<!-- ruled financial pages visible through F cutouts -->
+<path fill="none" stroke="#697565" stroke-width="1.8" stroke-linecap="round" opacity=".48" d="M122 85H179 M122 94H179 M122 158H179 M122 169H179 M122 180H179 M122 191H179"/>
+<path fill="none" stroke="#697565" stroke-width="1.2" opacity=".32" d="M163 78V101 M163 150V199"/>
+<!-- F-shaped cover thickness -->
+<path fill="#3C3D37" transform="translate(3 7)" d="M65 24H187Q197 24 197 34V70H108V102H174Q184 102 184 112V142H108V199Q108 207 100 207H65Q43 207 43 217V46Q43 24 65 24Z"/>
+<!-- F-shaped front cover -->
+<path fill="#5B6A57" d="M65 24H187Q197 24 197 34V70H108V102H174Q184 102 184 112V142H108V199Q108 207 100 207H65Q43 207 43 217V46Q43 24 65 24Z"/>
+<path fill="#697565" d="M65 24H76V207H65Q43 207 43 217V46Q43 24 65 24Z"/>
+<path fill="none" stroke="#ECDFCC" stroke-opacity=".48" stroke-width="2.5" stroke-linecap="round" d="M85 34H184Q187 34 187 38V59M119 112H172Q174 112 174 116V130"/>
+<path fill="none" stroke="#3C3D37" stroke-opacity=".45" stroke-width="2" d="M76 25V206"/>
+<g transform="translate(0 55)" fill="none" stroke-linecap="round"><ellipse cx="65" cy="0" rx="4.5" ry="5" fill="#353831"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#181C14" stroke-width="6" opacity=".25" transform="translate(0 1.5)"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#3C3D37" stroke-width="5"/><path d="M30 -1 C32 -7 39 -9 47 -9 C54 -9 59 -6.5 62 -3.5" stroke="#B9BDB2" stroke-width="1.4" opacity=".85"/></g>
+<g transform="translate(0 96)" fill="none" stroke-linecap="round"><ellipse cx="65" cy="0" rx="4.5" ry="5" fill="#353831"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#181C14" stroke-width="6" opacity=".25" transform="translate(0 1.5)"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#3C3D37" stroke-width="5"/><path d="M30 -1 C32 -7 39 -9 47 -9 C54 -9 59 -6.5 62 -3.5" stroke="#B9BDB2" stroke-width="1.4" opacity=".85"/></g>
+<g transform="translate(0 137)" fill="none" stroke-linecap="round"><ellipse cx="65" cy="0" rx="4.5" ry="5" fill="#353831"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#181C14" stroke-width="6" opacity=".25" transform="translate(0 1.5)"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#3C3D37" stroke-width="5"/><path d="M30 -1 C32 -7 39 -9 47 -9 C54 -9 59 -6.5 62 -3.5" stroke="#B9BDB2" stroke-width="1.4" opacity=".85"/></g>
+<g transform="translate(0 178)" fill="none" stroke-linecap="round"><ellipse cx="65" cy="0" rx="4.5" ry="5" fill="#353831"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#181C14" stroke-width="6" opacity=".25" transform="translate(0 1.5)"/><path d="M29 0 C29 -5.52 37.06 -10 47 -10 C56.94 -10 65 -5.52 65 0" stroke="#3C3D37" stroke-width="5"/><path d="M30 -1 C32 -7 39 -9 47 -9 C54 -9 59 -6.5 62 -3.5" stroke="#B9BDB2" stroke-width="1.4" opacity=".85"/></g>
+</g></g></svg>
