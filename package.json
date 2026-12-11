@@ -1,5 +1,5 @@
 {
-  "name": "ledger-expense-workspace",
+  "name": "folio-expense-workspace",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,6 +10,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",
     "@tesseract.js-data/eng": "^1.0.0",
+    "fflate": "0.8.3",
     "lucide-react": "^0.468.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",

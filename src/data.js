@@ -34,19 +34,3 @@ export const ranks = (rows) => categories.map((label, index) => ({
 export function newRecord() {
   return { merchant:'', date:today(), category:'Other', invoice:'', amount:'', status:'Verified' };
 }
-
-export function exportCSV(rows) {
-  const records = [['Merchant', 'Date', 'Category', 'Invoice ID', 'Amount (INR)', 'Status'],
-    ...rows.map((r) => [r.merchant, r.date, r.category, r.invoice, r.amount, r.status])];
-  const csv = records.map((row) => row.map((value) => {
-    const plain = String(value ?? '');
-    const safe = typeof value === 'string' && /^[\s]*[=+\-@\t\r]/.test(plain) ? "'" + plain : plain;
-    return '"' + safe.replaceAll('"', '""') + '"';
-  }).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'ledger-transactions.csv';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}

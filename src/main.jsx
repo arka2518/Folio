@@ -11,8 +11,10 @@ import insights from './assets/insights.svg';
 import scanBill from './assets/scan_bill.svg';
 import assistant from './assets/assistant.svg';
 import settings from './assets/settings.svg';
+import folioLogo from './assets/Folio.svg';
 import './style.css';
-import { categories, colors, dateLabel, exportCSV, money, monthLabel, months,
+import { exportExcel } from './exportExcel.js';
+import { categories, colors, dateLabel, money, monthLabel, months,
   newRecord, ranks, seed, statuses, sum } from './data.js';
 
 const navigation = [
@@ -99,7 +101,7 @@ function CategoryPanel({ rows, action }) {
 function LedgerTable({ rows, onSelect }) {
   const money = useMoney();
   return <div className="table-scroll" tabIndex={0} aria-label="Transactions table"><table>
-    <thead><tr><th>Merchant</th><th>Date</th><th>Category</th><th className="amount">Amount</th><th>Status</th><th><span className="sr-only">Details</span></th></tr></thead>
+    <thead><tr><th>Vendor</th><th>Date</th><th>Category</th><th className="amount">Amount</th><th>Status</th><th><span className="sr-only">Details</span></th></tr></thead>
     <tbody>{rows.map((row) => {
       const Mark = categoryIcons[categories.indexOf(row.category)] || ReceiptText;
       return <tr key={row.id} onClick={() => onSelect(row)}><td><div className="merchant"><span className="merchant-mark"><Mark size={17}/></span><div><strong>{row.merchant}</strong><small>{row.invoice || 'Manual entry'}</small></div></div></td><td>{dateLabel(row.date)}</td><td>{row.category}</td><td className="amount">{money(row.amount)}</td><td><Badge status={row.status}/></td><td><button className="row-button" aria-label={`Open ${row.merchant} transaction`} onClick={(event) => { event.stopPropagation(); onSelect(row); }}><ChevronRight size={15}/></button></td></tr>;
@@ -118,7 +120,7 @@ function Overview({ rows, month, previous, budget, period, go, review, onSelect,
   ];
   return <>
     <Heading title="Overview" subtitle="Your spending at a glance">
-      {period}<Button icon={ArrowDownToLine} className="overview-export" onClick={exportRows}>Export CSV</Button>
+      {period}<Button icon={ArrowDownToLine} className="overview-export" onClick={exportRows}>Export Excel</Button>
     </Heading>
     <div className="kpis">{stats.map(([label, value, Icon, detail, warning]) =>
       <div key={label} className={`card stat ${warning ? 'stat-review' : ''}`}>
@@ -141,13 +143,13 @@ function Transactions({ rows, filters, update, onSelect, onAdd, exportRows }) {
   const { query, category, status, month } = filters;
   const visible = rows.filter((row) => `${row.merchant} ${row.invoice}`.toLowerCase().includes(query.trim().toLowerCase()) && (!category || row.category === category) && (!status || row.status === status) && (!month || row.date.startsWith(month)));
   return <>
-    <Heading title="Transactions" subtitle="Search, filter, and review your recorded expenses"><Button icon={ArrowDownToLine} onClick={exportRows}>Export CSV</Button><Button icon={Plus} variant="primary" onClick={onAdd}>Add transaction</Button></Heading>
+    <Heading title="Transactions" subtitle="Search, filter, and review your recorded expenses"><Button icon={ArrowDownToLine} onClick={exportRows}>Export Excel</Button><Button icon={Plus} variant="primary" onClick={onAdd}>Add transaction</Button></Heading>
     <section className="card transactions-panel">
       <PanelHead title="Transaction ledger" subtitle={`Showing ${visible.length} of ${rows.length} transactions`} />
       <div className="filters">
-        <label className="search"><Search size={16}/><input aria-label="Search transactions" placeholder="Search merchant or invoice" value={query} onChange={(e) => update({ query:e.target.value })}/></label>
+        <label className="search"><Search size={16}/><input aria-label="Search transactions" placeholder="Search vendor or invoice" value={query} onChange={(e) => update({ query:e.target.value })}/></label>
         <select aria-label="Filter by category" value={category} onChange={(e) => update({ category:e.target.value })}><option value="">All categories</option>{categories.map((x) => <option key={x}>{x}</option>)}</select>
-        <select aria-label="Filter by status" value={status} onChange={(e) => update({ status:e.target.value })}><option value="">All statuses</option>{statuses.map((x) => <option key={x}>{x}</option>)}</select>
+        <select aria-label="Filter by status" value={status} onChange={(e) => update({ status:e.target.value })}><option value="">Status</option>{statuses.map((x) => <option key={x}>{x}</option>)}</select>
         {month && <span className="muted">{monthLabel(month)}</span>}
         {(query || category || status || month) && <button className="text-button" onClick={() => update(initialFilters)}>Clear filters</button>}
       </div>
@@ -163,14 +165,14 @@ function EntryForm({ initial, onSave, scan = false }) {
     e.preventDefault();
     if (!form.merchant.trim()) {
       const input = e.currentTarget.elements.merchant;
-      input.setCustomValidity('Enter a merchant name');
+      input.setCustomValidity('Enter a vendor name');
       input.reportValidity();
       return;
     }
     onSave({ ...form, merchant:form.merchant.trim(), invoice:form.invoice.trim(), amount:Number(form.amount), status:'Verified' });
   };
   return <form className="entry-form" onSubmit={submit}>
-    <label className="full">Merchant<input name="merchant" required maxLength="100" value={form.merchant} onChange={(e) => { e.target.setCustomValidity(''); set(e); }} placeholder="Merchant name"/></label>
+    <label className="full">Vendor<input name="merchant" required maxLength="100" value={form.merchant} onChange={(e) => { e.target.setCustomValidity(''); set(e); }} placeholder="Vendor name"/></label>
     <label>Amount (INR)<input name="amount" type="number" min="0.01" step="0.01" required value={form.amount} onChange={set} placeholder="0.00"/></label>
     <label>Invoice date<input name="date" type="date" required value={form.date} onChange={set}/></label>
     <label>Category<select name="category" value={form.category} onChange={set}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -378,7 +380,7 @@ function Preferences({ profile, setProfile, budget, setBudget, notify, exportRow
           {[['invoice','Invoice ready for review'],['summary','Monthly spending summary'],['email','Email notifications']].map(([key,label]) =>
             <div className="setting-line" key={key}><span>{label}</span><Button aria-label={label} aria-pressed={alerts[key]} variant={alerts[key] ? 'primary' : ''} onClick={() => setAlerts(prev => ({...prev,[key]:!prev[key]}))}>{alerts[key] ? 'On' : 'Off'}</Button></div>)}
         </section>
-        <section className="card settings-box"><h2>Data management</h2><div className="settings-buttons"><Button onClick={exportRows}>Export data</Button><Button onClick={() => setEditing('Delete transactions')}>Delete data</Button></div></section>
+        <section className="card settings-box"><h2>Data management</h2><div className="settings-buttons"><Button onClick={exportRows}>Export Excel</Button><Button onClick={() => setEditing('Delete transactions')}>Delete data</Button></div></section>
         <section className="card settings-box"><h2>Currency settings</h2>
           <label>Default currency<input readOnly value="INR — Indian Rupee"/></label>
           <label>Number format<select value={format} onChange={e => setFormat(e.target.value)}><option value="en-IN">1,23,456.78</option><option value="en-US">123,456.78</option><option value="de-DE">123.456,78</option></select></label>
@@ -403,10 +405,10 @@ function Preferences({ profile, setProfile, budget, setBudget, notify, exportRow
       </Dialog>}
   </>;
 }
-function Dialog({ title, close, children }) {
+function Dialog({ title, close, children, className = '' }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog className="card dialog" ref={ref} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }} aria-labelledby="dialog-title">
+  return <dialog className={`card dialog ${className}`} ref={ref} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }} aria-labelledby="dialog-title">
     <div className="dialog-inner"><div className="dialog-head"><h2 id="dialog-title">{title}</h2><IconButton icon={X} label="Close dialog" onClick={close}/></div>{children}</div>
   </dialog>;
 }
@@ -428,6 +430,8 @@ function App() {
   const [drawer, setDrawer] = useState(false);
   const [filters, setFilters] = useState(initialFilters);
   const [modal, setModal] = useState(null);
+  const [exportUrl, setExportUrl] = useState('');
+  useEffect(() => () => { if (exportUrl) URL.revokeObjectURL(exportUrl); }, [exportUrl]);
   const [toast, setToast] = useState('');
   const toastTimer = useRef(null);
   const view = useRef(null);
@@ -466,7 +470,13 @@ function App() {
     setToast(message);
     toastTimer.current = setTimeout(() => setToast(''), 3000);
   }
-  function download(rows) { exportCSV(rows); notify('Transactions exported'); }
+  function download(rows) {
+    try {
+      setExportUrl(URL.createObjectURL(exportExcel(rows)));
+    } catch {
+      notify('Excel export failed. Please try again.');
+    }
+  }
   function save(entry, fromScan = false) {
     setEntries((current) => entry.id ? current.map((old) => old.id === entry.id ? entry : old) : [{ ...entry, id:crypto.randomUUID() }, ...current]);
     setModal(null);
@@ -489,7 +499,7 @@ function App() {
     <a href="#main" className="skip" onClick={(event) => { event.preventDefault(); view.current?.focus(); }}>Skip to content</a>
     {drawer && <button tabIndex={-1} className="scrim" aria-label="Close navigation" onClick={() => setDrawer(false)}/>}
     <aside className="sidebar" id="navigation">
-      <div className="sidebar-heading"><a className="brand" href="#overview" onClick={(event) => { event.preventDefault(); if (collapsed) setCollapsed(false); else go('overview'); }} aria-label={collapsed ? "Open Folio sidebar" : "Folio overview"}><span className="brand-mark"><BookOpenText size={23}/></span><span className="brand-text"><strong>Folio</strong><small>Expense workspace</small></span></a><IconButton icon={collapsed ? PanelLeftOpen : PanelLeftClose} label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}/></div>
+      <div className="sidebar-heading"><a className="brand" href="#overview" onClick={(event) => { event.preventDefault(); if (collapsed) setCollapsed(false); else go('overview'); }} aria-label={collapsed ? "Open Folio sidebar" : "Folio overview"}><img className="brand-mark" src={folioLogo} alt="" width={42} height={42}/><span className="brand-text"><strong>Folio</strong><small>Expense workspace</small></span></a><IconButton icon={collapsed ? PanelLeftOpen : PanelLeftClose} label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}/></div>
       <nav aria-label="Main navigation">{navigation.map(navLink)}</nav>
       <div className="sidebar-footer"><div className="workspace"><span className="avatar" aria-hidden="true">{profile.photo ? <img src={profile.photo} alt=""/> : displayName[0].toLocaleUpperCase()}</span><span className="workspace-text"><strong title={displayName}>{displayName}</strong><small>Private workspace</small></span></div></div>
     </aside>
@@ -504,6 +514,9 @@ function App() {
         {page === 'settings' && <Preferences clearRows={() => setEntries([])} {...{format, setFormat, profile, setProfile, budget, setBudget, notify}} exportRows={() => download(sorted)}/>}
       </div></main>
     </div>
+    {exportUrl && <Dialog className="export-dialog" title="Your Ledger is ready" close={() => setExportUrl('')}>
+      <a className="button primary" href={exportUrl} download="folio-transactions.xlsx">Download</a>
+    </Dialog>}
     {modal && <Dialog title={modal.help ? 'Using Folio' : modal.entry.id ? 'Transaction details' : 'Add a transaction'} close={() => setModal(null)}>
       {modal.help ? <div className="help-copy"><p>Folio starts with sample transactions. Add an expense manually or scan a receipt, then verify the fields before saving.</p><p>Transactions and preferences are stored in this browser. Invoice text is read on your device.</p><Button variant="primary" onClick={() => setModal(null)}>Got it</Button></div> :
         <>{modal.entry.id && <div className="dialog-meta"><Badge status={modal.entry.status}/>{modal.entry.sample && <span>Sample transaction</span>}</div>}<EntryForm initial={modal.entry} onSave={save}/></>}
