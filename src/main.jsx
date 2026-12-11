@@ -1,30 +1,18 @@
 import {
-  Camera, UserRound, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenText, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, CircleAlert, LogIn, CloudUpload, FileText, Moon, PanelLeftClose, PanelLeftOpen, Plus, ReceiptText, ScanLine, Search, Send, Settings, Sparkles, Sun, Wallet, X, ShoppingBasket, Zap, ShoppingBag, Coffee, TrainFront
+  Camera, UserRound, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenText, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, CircleAlert, LogIn, CloudUpload, FileText, Plus, ReceiptText, ScanLine, Search, Send, Settings, Sparkles, Wallet, X, ShoppingBasket, Zap, ShoppingBag, Coffee, TrainFront
 } from 'lucide-react';
 import AuthScreen from './AuthScreen.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
-import overview from './assets/overview.svg';
-import transactions from './assets/transactions.svg';
-import insights from './assets/insights.svg';
-import scanBill from './assets/scan_bill.svg';
-import assistant from './assets/assistant.svg';
-import settings from './assets/settings.svg';
-import folioLogo from './assets/Folio.svg';
+import Sidebar, { accountPreferencesRoute, clampSidebarWidth, IconButton, navigation } from './components/Sidebar.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
+import assistantIcon from './assets/assistant.svg';
 import './style.css';
 import { exportExcel } from './exportExcel.js';
 import { categories, colors, dateLabel, money, monthLabel, months,
   newRecord, ranks, seed, statuses, sum } from './data.js';
 
-const navigation = [
-  ['overview', 'Overview', <img src={overview} alt="" className="nav-icon" width={22} height={22} />],
-  ['transactions', 'Transactions', <img src={transactions} alt="" className="nav-icon" width={22} height={22} />],
-  ['scan', 'Scan a bill', <img src={scanBill} alt="" className="nav-icon" width={22} height={22} />],
-  ['insights', 'Insights', <img src={insights} alt="" className="nav-icon" width={22} height={22} />],
-  ['assistant', 'AI assistant', <img src={assistant} alt="" className="nav-icon" width={22} height={22} />],
-  ['settings', 'Settings', <img src={settings} alt="" className="nav-icon" width={22} height={22} />],
-];
 const categoryIcons = [ShoppingBasket, ShoppingBag, Zap, Coffee, TrainFront, ReceiptText];
 
 const NumberFormatContext = React.createContext('en-IN');
@@ -52,9 +40,6 @@ function useStored(key, fallback) {
 function Button({ children, icon: Icon, variant = '', className = '', ...props }) {
   return <button className={`button ${variant} ${className}`} {...props}>{Icon && <Icon size={16} />}{children}</button>;
 }
-function IconButton({ icon: Icon, label, ...props }) {
-  return <button className="icon-button" title={label} aria-label={label} {...props}><Icon size={17} /></button>;
-}
 function Badge({ status }) {
   return <span className={`badge ${status === statuses[1] ? 'needs-review' : ''}`}><i />{status}</span>;
 }
@@ -73,17 +58,43 @@ function Chart({ rows, month }) {
   const [year, number] = month.split('-').map(Number);
   const days = new Date(year, number, 0).getDate();
   const values = Array.from({ length: days }, (_, index) => sum(rows.filter((entry) => Number(entry.date.slice(-2)) === index + 1)));
-  const step = Math.max(1, Math.ceil(Math.max(...values) / 4000)) * 1000;
+  const high = Math.max(...values);
+  const low = Math.min(...values);
+  const highIndex = values.indexOf(high);
+  const lowIndex = values.indexOf(low);
+  const step = Math.max(1, Math.ceil(high / 4000)) * 1000;
+  const heights = values.map((value) => value / (step * 4) * 100);
   const dayLabel = (day) => new Date(year, number - 1, day).toLocaleDateString('en-GB', { day:'numeric', month:'short' });
-  return <div className="chart" aria-label="Daily spending chart">
+  return <div className="chart" role="group" aria-label="Daily spending line chart">
     <div className="chart-plot">
       {[4, 3, 2, 1, 0].map((unit) => <div className="grid-line" key={unit} style={{ bottom: unit * 25 + '%' }}><span>{unit ? '₹' + (unit * step / 1000) + 'k' : '₹0'}</span></div>)}
-      <div className="bars" onMouseLeave={() => setActive(null)}>{values.map((value, index) => {
+      <svg className="chart-line" viewBox={`0 0 ${days} 100`} preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={heights.map((height, index) => `${index + 0.5},${100 - height}`).join(' ')} vectorEffect="non-scaling-stroke"/>
+      </svg>
+      <div className="chart-points" onMouseLeave={() => setActive(null)}>{values.map((value, index) => {
         const day = dayLabel(index + 1);
-        return <button type="button" className={`bar-cell ${active === index ? 'bar-active' : ''}`} key={index} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(null)} onClick={() => setActive(index)} aria-label={day + ', ' + money(value)}><span className="bar" style={{ height: value / (step * 4) * 100 + '%' }}/>{active === index && <span className="bar-label">{day} · {money(value)}</span>}</button>;
+        const marker = high !== low && (index === highIndex ? 'High' : index === lowIndex ? 'Low' : '');
+        const label = [day, money(value), marker && `${marker} daily spending`].filter(Boolean).join(', ');
+        return <button
+          type="button"
+          className="chart-point"
+          key={index}
+          onMouseEnter={() => setActive(index)}
+          onFocus={() => setActive(index)}
+          onBlur={() => setActive(null)}
+          onClick={() => setActive(index)}
+          aria-label={label}
+        >
+          {(marker === 'Low' || active === index) && <span aria-hidden="true" className={`chart-dot ${marker ? 'chart-dot-' + marker.toLowerCase() : ''}`} style={{ bottom: heights[index] + '%' }}/>}
+          {active === index && <span className="chart-tooltip">{marker ? marker + ' · ' : ''}{day} · {money(value)}</span>}
+        </button>;
       })}</div>
     </div>
-    <div className="axis">{[1, 5, 10, 15, 20, 25, days].map((day) => <span key={day}>{dayLabel(day)}</span>)}</div>
+    <div className="axis">{[1, 5, 10, 15, 20, 25, days].map((day) => <span key={day} style={{ left: (day - 0.5) / days * 100 + '%' }}>{dayLabel(day)}</span>)}</div>
+    {high !== low && <div className="chart-extremes">
+      <span className="chart-key"><i className="chart-dot-high"/>High</span>
+      <span className="chart-key"><i className="chart-dot-low"/>Low</span>
+    </div>}
   </div>;
 }
 function CategoryPanel({ rows, action }) {
@@ -129,14 +140,13 @@ function Overview({ rows, month, previous, budget, period, go, review, onSelect,
       </div>
     )}</div>
     <div className="dashboard-grid">
-      <section className="card trend-panel"><PanelHead title="Spending trend" subtitle="Daily expenses for the selected month"><span className="chart-key"><i />Expenses</span></PanelHead><Chart key={month} month={month} rows={rows}/></section>
+      <section className="card trend-panel"><PanelHead title="Spending trend" subtitle="Daily expenses for the selected month"><span className="chart-key"><i className="chart-line-key"/>Expenses</span></PanelHead><Chart key={month} month={month} rows={rows}/></section>
       <CategoryPanel rows={rows} action={() => go('insights')}/>
     </div>
     {pending > 0 && <aside className="review-callout"><span className="review-icon"><CircleAlert size={19}/></span><div><strong>{pending} {pending === 1 ? 'transaction needs' : 'transactions need'} review</strong><p>Verify flagged details to keep your ledger accurate.</p></div><Button onClick={review}>Review transactions <ArrowRight size={15}/></Button></aside>}
     <section className="card transactions-panel"><PanelHead title="Recent transactions" subtitle="Your latest recorded expenses"><button className="text-button" onClick={() => go('transactions')}>View all <ArrowRight size={15}/></button></PanelHead>
       {rows.length ? <LedgerTable rows={rows.slice(0, 5)} onSelect={onSelect}/> : <p className="empty-inline muted">No expenses recorded this month.</p>}
     </section>
-    {rows.some((item) => item.sample) && <p className="sample-note">This workspace includes sample transactions.</p>}
   </>;
 }
 function Transactions({ rows, filters, update, onSelect, onAdd, exportRows }) {
@@ -292,7 +302,7 @@ function Assistant({ rows, month, budget, period }) {
   return <>
     <Heading title="AI assistant" subtitle="Ask questions about your recorded expenses">{period}</Heading>
     <section className={'assistant-thread ' + (messages.length ? 'has-messages' : 'is-empty')}>
-      {messages.length === 0 && <div className="assistant-welcome"><span className="assistant-mark"><img src={assistant} alt="" /></span><h2>What would you like to know?</h2><p>Explore your expenses for {monthLabel(month)}</p></div>}
+      {messages.length === 0 && <div className="assistant-welcome"><span className="assistant-mark"><img src={assistantIcon} alt="" /></span><h2>What would you like to know?</h2><p>Explore your expenses for {monthLabel(month)}</p></div>}
       {messages.length > 0 && <div className="messages" ref={messagesEl} aria-live="polite">{messages.map(({ question, answer }, i) => <React.Fragment key={i}><p className="bubble user">{question}</p><div className="assistant-answer"><Sparkles size={17}/><p>{answer}</p></div></React.Fragment>)}</div>}
       <form className="chat-form" onSubmit={(event) => { event.preventDefault(); ask(query); }}>
         <textarea aria-label="Ask a question" rows={2} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); ask(query); } }} placeholder="Ask about your expenses…" maxLength={300}/>
@@ -342,7 +352,7 @@ function ProfileCard({ notify, profile, setProfile }) {
     } catch { setError('Browser storage is full or unavailable. Your changes are still here'); }
   }
 
-  return <section className="card profile-card" aria-label="Your profile">
+  return <section id="account-profile" className="card profile-card" tabIndex={-1} aria-label="Your profile">
     {!draft && <Button className="profile-edit-trigger" disabled={busy} onClick={() => setDraft({...profile})}>Edit profile</Button>}
     <div className="profile-body">
       <button className="profile-photo" aria-label="Change profile picture" disabled={busy} onClick={() => fileInput.current.click()}>
@@ -366,13 +376,13 @@ function ProfileCard({ notify, profile, setProfile }) {
     </div>
   </section>;
 }
-function Preferences({ profile, setProfile, budget, setBudget, notify, exportRows, clearRows, format, setFormat }) {
+function Preferences({ profile, setProfile, budget, setBudget, notify, exportRows, clearRows }) {
   const [amount, setAmount] = useState(budget);
   const [feedback, setFeedback] = useStored('feedback-draft', '');
   const [alerts, setAlerts] = useStored('notification-preferences', { invoice:true, summary:true, email:false });
   const [editing, setEditing] = useState('');
   return <>
-    <Heading title="Settings" subtitle="Manage your Folio preferences"/>
+    <Heading title="Settings" subtitle="Manage your Profile preferences"/>
     <div className="settings-board">
       <ProfileCard {...{ notify, profile, setProfile }}/>
       <div className="settings-stack">
@@ -383,7 +393,6 @@ function Preferences({ profile, setProfile, budget, setBudget, notify, exportRow
         <section className="card settings-box"><h2>Data management</h2><div className="settings-buttons"><Button onClick={exportRows}>Export Excel</Button><Button onClick={() => setEditing('Delete transactions')}>Delete data</Button></div></section>
         <section className="card settings-box"><h2>Currency settings</h2>
           <label>Default currency<input readOnly value="INR — Indian Rupee"/></label>
-          <label>Number format<select value={format} onChange={e => setFormat(e.target.value)}><option value="en-IN">1,23,456.78</option><option value="en-US">123,456.78</option><option value="de-DE">123.456,78</option></select></label>
         </section>
       </div>
       <div className="settings-stack">
@@ -399,9 +408,9 @@ function Preferences({ profile, setProfile, budget, setBudget, notify, exportRow
         </section>
       </div>
     </div>
-    {editing === 'Delete transactions' && <Dialog title={editing} close={() => setEditing('')}><p>Delete all transactions saved in this browser? This cannot be undone.</p><div className="settings-buttons"><Button onClick={() => setEditing('')}>Cancel</Button><Button variant="primary" onClick={() => { clearRows(); setEditing(''); notify('Transactions deleted'); }}>Delete transactions</Button></div></Dialog>}
+    {editing === 'Delete transactions' && <Dialog title={editing} close={() => setEditing('')}><p>Delete all transactions saved in this browser, This cannot be undone</p><div className="settings-buttons"><Button onClick={() => setEditing('')}>Cancel</Button><Button variant="primary" onClick={() => { clearRows(); setEditing(''); notify('Transactions deleted'); }}>Delete transactions</Button></div></Dialog>}
     {editing === 'Feedback' && <Dialog title={editing} close={() => setEditing('')}>
-        <div className="feedback-form"><label>Your feedback<textarea rows={5} maxLength={1500} value={feedback} onChange={event => setFeedback(event.target.value)}/></label><p>Choose a recipient in your email app.</p><a className="button" href={feedback.trim() ? 'mailto:' + encodeURIComponent(import.meta.env.VITE_FEEDBACK_EMAIL || '') + '?subject=Folio%20feedback&body=' + encodeURIComponent(feedback) : undefined} aria-disabled={!feedback.trim()}>Open email draft</a></div>
+        <div className="feedback-form"><label>Your feedback<textarea rows={5} maxLength={1500} value={feedback} onChange={event => setFeedback(event.target.value)}/></label><p>Choose a recipient in your email app</p><a className="button" href={feedback.trim() ? 'mailto:' + encodeURIComponent(import.meta.env.VITE_FEEDBACK_EMAIL || '') + '?subject=Folio%20feedback&body=' + encodeURIComponent(feedback) : undefined} aria-disabled={!feedback.trim()}>Open email draft</a></div>
       </Dialog>}
   </>;
 }
@@ -414,17 +423,27 @@ function Dialog({ title, close, children, className = '' }) {
 }
 
 const initialFilters = { query:'', category:'', status:'', month:'' };
-const readPage = () => location.hash === "#auth" ? "auth" : navigation.some(([id]) => '#' + id === location.hash) ? location.hash.slice(1) : 'overview';
+function readRoute() {
+  const route = location.hash.slice(1);
+  return route === 'auth' || route === accountPreferencesRoute || navigation.some(([id]) => id === route)
+    ? route : 'overview';
+}
+
+function focusAccountProfile() {
+  document.getElementById('account-profile')?.focus();
+}
 
 function App() {
-  const [format, setFormat] = useStored('number-format', 'en-IN');
+  const [format] = useStored('number-format', 'en-IN');
   const [profile, setProfile] = useStored('profile', { name:'', email:'', phone:'', photo:'' });
-  const displayName = profile.name?.trim() || 'Personal ledger';
-  const [page, setPage] = useState(readPage);
+  const [route, setRoute] = useState(readRoute);
+  const page = route === accountPreferencesRoute ? 'settings' : route;
   const [month, setMonth] = useState(months[0]);
   const [entries, setEntries] = useStored('records-v1', seed);
   const [theme, setTheme] = useStored('theme', 'light');
   const [collapsed, setCollapsed] = useStored('collapsed', false);
+  const [sidebarWidth, setSidebarWidth] = useStored('sidebar-width', 244);
+  const [resizeWidth, setResizeWidth] = useState(null);
   const [budget, setBudget] = useStored('budget', 25000);
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
   const [drawer, setDrawer] = useState(false);
@@ -446,11 +465,15 @@ function App() {
   }, []);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
   useEffect(() => {
-    const sync = () => { setPage(readPage()); setDrawer(false); };
+    const sync = () => { setRoute(readRoute()); setDrawer(false); };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); document.title = page === "auth" ? "Folio — Account access" : `Folio — ${navigation.find(([id]) => id === page)[1]}`; }, [page]);
+  useEffect(() => {
+    if (route === accountPreferencesRoute) focusAccountProfile();
+    else window.scrollTo(0, 0);
+    document.title = page === "auth" ? "Folio — Account access" : `Folio — ${navigation.find(([id]) => id === page)[1]}`;
+  }, [page, route]);
   useEffect(() => {
     if (!drawer) return;
     const onKey = (event) => { if (event.key === 'Escape') { setDrawer(false); menuButton.current?.focus(); } };
@@ -460,10 +483,11 @@ function App() {
 
   function go(destination) {
     setDrawer(false);
-    setPage(destination);
+    setRoute(destination);
     if (location.hash !== '#' + destination) location.hash = destination;
     if (destination === 'transactions') setFilters(initialFilters);
-    view.current?.focus({ preventScroll:true });
+    if (destination === accountPreferencesRoute && route === destination) focusAccountProfile();
+    else view.current?.focus({ preventScroll:true });
   }
   function notify(message) {
     clearTimeout(toastTimer.current);
@@ -474,7 +498,7 @@ function App() {
     try {
       setExportUrl(URL.createObjectURL(exportExcel(rows)));
     } catch {
-      notify('Excel export failed. Please try again.');
+      notify('Excel export failed, Please try again');
     }
   }
   function save(entry, fromScan = false) {
@@ -492,26 +516,36 @@ function App() {
   const available = [...new Set([...months, ...sorted.map((entry) => entry.date.slice(0, 7))])].sort().reverse();
   const period = <Period month={month} setMonth={setMonth} available={available}/>;
   const select = (entry) => setModal({ entry });
-  const navLink = ([id, name, Icon]) => <a href={'#' + id} key={id} title={collapsed ? name : undefined} aria-current={page === id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); go(id); }}>{Icon}<span>{name}</span></a>;
+  const width = resizeWidth ?? clampSidebarWidth(Number.isFinite(sidebarWidth) ? sidebarWidth : 244);
+
+  function finishSidebarResize(nextWidth) {
+    if (nextWidth !== null) setSidebarWidth(nextWidth);
+    setResizeWidth(null);
+  }
 
   if (page === "auth") return <AuthScreen/>;
-  return <NumberFormatContext.Provider value={format}><div className={`app ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer-open' : ''}`}>
+  return <NumberFormatContext.Provider value={format}><div
+    className={`app ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer-open' : ''} ${resizeWidth !== null ? 'sidebar-resizing' : ''}`}
+    style={{ '--sidebar-width': `${width}px` }}
+  >
     <a href="#main" className="skip" onClick={(event) => { event.preventDefault(); view.current?.focus(); }}>Skip to content</a>
-    {drawer && <button tabIndex={-1} className="scrim" aria-label="Close navigation" onClick={() => setDrawer(false)}/>}
-    <aside className="sidebar" id="navigation">
-      <div className="sidebar-heading"><a className="brand" href="#overview" onClick={(event) => { event.preventDefault(); if (collapsed) setCollapsed(false); else go('overview'); }} aria-label={collapsed ? "Open Folio sidebar" : "Folio overview"}><img className="brand-mark" src={folioLogo} alt="" width={42} height={42}/><span className="brand-text"><strong>Folio</strong><small>Expense workspace</small></span></a><IconButton icon={collapsed ? PanelLeftOpen : PanelLeftClose} label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}/></div>
-      <nav aria-label="Main navigation">{navigation.map(navLink)}</nav>
-      <div className="sidebar-footer"><div className="workspace"><span className="avatar" aria-hidden="true">{profile.photo ? <img src={profile.photo} alt=""/> : displayName[0].toLocaleUpperCase()}</span><span className="workspace-text"><strong title={displayName}>{displayName}</strong><small>Private workspace</small></span></div></div>
-    </aside>
+    <Sidebar {...{page, profile, collapsed, setCollapsed, drawer, go, width}} onCloseDrawer={() => setDrawer(false)} onResize={setResizeWidth} onResizeEnd={finishSidebarResize}/>
     <div className="main-shell">
-      <header className="topbar"><div className="breadcrumbs"><button ref={menuButton} className="icon-button mobile-menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>{drawer ? <X size={18}/> : <BookOpenText size={18}/>}</button><button className="crumb-brand" aria-label="Open Folio sidebar" onClick={() => setCollapsed(false)}><BookOpenText size={15}/></button><span className="crumb-root">Workspace</span><ChevronRight size={13} className="crumb-root"/><strong>{navigation.find(([id]) => id === page)[1]}</strong></div><div className="top-actions"><IconButton icon={dark ? Sun : Moon} label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => setTheme(dark ? 'light' : 'dark')}/><Button icon={LogIn} variant="primary" onClick={() => go('auth')}>Log In</Button><Button icon={ScanLine} variant="primary" onClick={() => go('scan')}>Scan a bill</Button></div></header>
+      <header className="topbar">
+        <button ref={menuButton} className="icon-button mobile-menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>{drawer ? <X size={18}/> : <BookOpenText size={18}/>}</button>
+        <div className="top-actions">
+          <ThemeToggle darkMode={dark} onToggle={() => setTheme(dark ? 'light' : 'dark')}/>
+          <Button icon={LogIn} variant="primary" onClick={() => go('auth')}>Log In</Button>
+          <Button icon={ScanLine} variant="primary" onClick={() => go('scan')}>Scan a bill</Button>
+        </div>
+      </header>
       <main id="main" ref={view} tabIndex={-1}><div className="page" key={page}>
         {page === 'overview' && <Overview {...{rows, month, previous, budget, period, go}} review={() => { go('transactions'); setFilters({ ...initialFilters, status:statuses[1], month }); }} onSelect={select} exportRows={() => download(rows)}/>}
         {page === 'transactions' && <Transactions rows={sorted} filters={filters} update={(change) => setFilters((current) => ({ ...current, ...change }))} onSelect={select} onAdd={() => select(newRecord())} exportRows={() => download(sorted)}/>}
         {page === 'scan' && <Scan onSave={(entry) => save(entry, true)}/>}
         {page === 'insights' && <Insights {...{rows, month, budget, period}}/>}
         {page === 'assistant' && <Assistant {...{rows, month, budget, period}}/>}
-        {page === 'settings' && <Preferences clearRows={() => setEntries([])} {...{format, setFormat, profile, setProfile, budget, setBudget, notify}} exportRows={() => download(sorted)}/>}
+        {page === 'settings' && <Preferences clearRows={() => setEntries([])} {...{profile, setProfile, budget, setBudget, notify}} exportRows={() => download(sorted)}/>}
       </div></main>
     </div>
     {exportUrl && <Dialog className="export-dialog" title="Your Ledger is ready" close={() => setExportUrl('')}>
