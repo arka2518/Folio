@@ -1,97 +1,121 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpenText, Eye, EyeOff } from 'lucide-react';
+import { SignIn, SignUp } from '@clerk/react';
+import { BookOpenText } from 'lucide-react';
 
-function PasswordField({ label, name, signup, confirm }) {
-  const [visible, setVisible] = useState(false);
-  return <label>{label}<span className="auth-password">
-    <input name={name} type={visible ? 'text' : 'password'} autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 8 : undefined} placeholder={confirm ? 'Repeat your password' : signup ? 'At least 8 characters' : 'Enter your password'}/>
-    <button type="button" aria-label={(visible ? 'Hide ' : 'Show ') + label.toLowerCase()} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
-  </span></label>;
-}
+const formAppearance = {
+  variables: {
+    colorPrimary:'var(--primary)',
+    colorPrimaryForeground:'var(--primary-text)',
+    colorBackground:'var(--surface)',
+    colorForeground:'var(--ink)',
+    colorMutedForeground:'var(--muted)',
+    colorInput:'var(--input)',
+    colorInputForeground:'var(--ink)',
+  },
+  elements: {
+    rootBox: { width:'100%' },
+    cardBox: { width:'100%', boxShadow:'none', background:'transparent', overflow:'visible' },
+    card: { width:'100%', boxShadow:'none', background:'transparent', padding:'0 8px' },
+    footer: { background:'transparent' },
+    headerTitle: { fontSize:'clamp(22px,3vw,30px)', letterSpacing:'-.7px' },
+    formButtonPrimary: { borderRadius:'32px', letterSpacing:'1px', textTransform:'uppercase', fontSize:'12px' },
+  },
+};
 
+const componentProps = {
+  routing:'hash',
+  appearance:formAppearance,
+  fallback:<p role="status">Loading form…</p>,
+};
 
 function CardBackground() {
   return <svg className="auth-wave" viewBox="0 0 440 620" preserveAspectRatio="none" aria-hidden="true">
-    {Array.from({ length: 24 }, (_, i) => <path key={i} transform={`translate(0 ${i * 12})`} d="M-45 100 C100 -90 160 -80 240 50 S370 215 490 45"/>)}
+    {Array.from({ length:24 }, (_, index) => (
+      <path key={index} transform={'translate(0 ' + index * 12 + ')'} d="M-45 100 C100 -90 160 -80 240 50 S370 215 490 45"/>
+    ))}
   </svg>;
 }
 
-function HeroPanel({ type, activeView, title, text, buttonText, onToggle }) {
-  const active = type === activeView;
-  return <section className={'login-hero ' + type} data-active={active} inert={!active} aria-hidden={!active}>
-    <h1 className="login-brand"><BookOpenText size={18}/> Folio</h1>
-    <h2>{title}</h2><p>{text}</p>
-    <button type="button" onClick={onToggle}>{buttonText}</button>
-  </section>;
-}
+export default function AuthScreen({ signInUrl, signUpUrl, guestUrl, clerkReady = false }) {
+  const [view, setView] = useState(null);
+  const form = useRef(null);
+  const focusForm = useRef(false);
 
-function EmailField() {
-  return <label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@example.com"/></label>;
-}
+  useEffect(() => { document.title = 'Folio — Account access'; }, []);
 
-function LoginForm({ onReset }) {
-  return <>
-    <EmailField/>
-    <PasswordField label="Password" name="password"/>
-    <button type="button" className="text-button auth-forgot" onClick={onReset}>Forgot password?</button>
-  </>;
-}
-
-function RegisterForm() {
-  return <>
-    <label>Full name<input name="name" autoComplete="name" required placeholder="Enter your name"/></label>
-    <EmailField/>
-    <PasswordField label="Password" name="password" signup/>
-    <PasswordField label="Confirm password" name="confirm" signup confirm/>
-  </>;
-}
-
-function FormPanel({ type, active, reset, onReset, onBack }) {
-  const register = type === 'register';
-  const [message, setMessage] = useState('');
-  const title = useRef(null);
   useEffect(() => {
-    setMessage('');
-    if (active) title.current?.focus({ preventScroll:true });
-  }, [active, reset]);
-
-  function submit(event) {
-    event.preventDefault();
-    const fields = event.currentTarget.elements;
-    if (register && fields.confirm.value !== fields.password.value) {
-      fields.confirm.setCustomValidity('Passwords must match');
-      fields.confirm.reportValidity();
-      return;
+    function syncView() {
+      const current = new URL(location.href);
+      const pathname = current.pathname.replace(/\/$/, '');
+      if (pathname !== signInUrl && pathname !== signUpUrl) {
+        const destination = new URL(signInUrl, current.origin);
+        destination.search = current.search;
+        if (current.hash && !destination.searchParams.has('redirect_url')) {
+          destination.searchParams.set('redirect_url', current.href);
+        }
+        history.replaceState(history.state, '', destination);
+      }
+      setView(pathname === signUpUrl ? 'register' : 'login');
     }
-    setMessage(reset ? 'Email recovery requires a connected account service' : 'Email accounts require a connected account service');
+
+    syncView();
+    window.addEventListener('popstate', syncView);
+    return () => window.removeEventListener('popstate', syncView);
+  }, [signInUrl, signUpUrl]);
+
+  useEffect(() => {
+    if (!view || !form.current) return;
+    form.current.scrollTop = 0;
+    if (!focusForm.current) return;
+    focusForm.current = false;
+    form.current.focus({ preventScroll:true });
+  }, [view]);
+
+  const registering = view === 'register';
+
+  function toggleView() {
+    const destination = new URL(registering ? signInUrl : signUpUrl, location.origin);
+    const redirect = new URL(location.href).searchParams.get('redirect_url');
+    if (redirect) destination.searchParams.set('redirect_url', redirect);
+    history.pushState(null, '', destination);
+    focusForm.current = true;
+    setView(registering ? 'login' : 'register');
   }
 
-  return <section className={'login-form ' + type} data-active={active} inert={!active} aria-hidden={!active}>
-    <h1 ref={title} tabIndex={-1}>{reset ? 'Reset password' : register ? 'Sign Up' : 'Login'}</h1>
-    <form key={reset ? 'reset' : type} onSubmit={submit} onChange={event => {
-      event.currentTarget.elements.confirm?.setCustomValidity('');
-      setMessage('');
-    }}>
-      {register ? <RegisterForm/> : reset ? <EmailField/> : <LoginForm onReset={onReset}/>}
-      <button className="button primary">{reset ? 'Request reset link' : register ? 'Sign Up' : 'Login'}</button>
-      {message && <p role="status">{message}</p>}
-    </form>
-    {reset && <button type="button" className="text-button" onClick={onBack}>Back to sign in</button>}
-  </section>;
+  function renderForm() {
+    if (!view) return <p role="status">Loading sign-in…</p>;
+    if (!clerkReady) return <LoginPreview {...{ registering, guestUrl }}/>;
+    return registering ? <SignUp {...componentProps}/> : <SignIn {...componentProps}/>;
+  }
+
+  return <main className="auth-screen"><section className="card login-card" data-view={view || 'login'} aria-label="Folio account access">
+    <div className="login-hero">
+      <CardBackground/>
+      <div className="login-hero-content">
+        <div className="login-brand"><BookOpenText size={18} aria-hidden="true"/> Folio</div>
+        <h2>{registering ? 'Welcome back' : 'Hello there'}</h2>
+        <p>{registering ? 'Log in to review your expenses' : 'Begin your personal ledger and keep your spending organised'}</p>
+        <button type="button" onClick={toggleView} disabled={!view}>{registering ? 'Login' : 'Sign up'}</button>
+      </div>
+    </div>
+    <section className="login-form" ref={form} tabIndex={-1} aria-label={registering ? 'Sign up' : 'Log in'}>
+      {renderForm()}
+    </section>
+  </section></main>;
 }
 
-export default function AuthScreen() {
-  const [activeView, setActiveView] = useState('login');
-  const [reset, setReset] = useState(false);
-  function toggleView() {
-    setReset(false);
-    setActiveView(view => view === 'login' ? 'register' : 'login');
-  }
-  return <main className="auth-screen"><section className="card login-card" data-view={activeView} aria-label="Folio account access">
-    <div className="login-background" aria-hidden="true"><CardBackground/></div>
-    <HeroPanel type="register" activeView={activeView} title="Welcome back" text="Log in to review your expenses" buttonText="Login" onToggle={toggleView}/>
-    <FormPanel type="register" active={activeView === 'register'}/>
-    <HeroPanel type="login" activeView={activeView} title="Hello there" text="Begin your personal ledger and keep your spending organised" buttonText="Sign up" onToggle={toggleView}/>
-    <FormPanel type="login" active={activeView === 'login'} reset={reset} onReset={() => setReset(true)} onBack={() => setReset(false)}/>
-  </section></main>;
+function LoginPreview({ registering, guestUrl }) {
+  return <div className="login-preview">
+    <h1>{registering ? 'Sign Up' : 'Login'}</h1>
+    <fieldset disabled aria-label={registering ? 'Sign-up fields' : 'Login fields'}>
+      {registering && <label>Full name<input type="text" placeholder="Enter your name"/></label>}
+      <label>Email address<input type="email" placeholder="you@example.com"/></label>
+      <label>Password<input type="password" placeholder={registering ? 'At least 8 characters' : 'Enter your password'}/></label>
+      {registering
+        ? <label>Confirm password<input type="password" placeholder="Repeat your password"/></label>
+        : <button className="text-button" type="button">Forgot password?</button>}
+      <button className="button primary" type="button">{registering ? 'Sign Up' : 'Login'}</button>
+    </fieldset>
+    <a className="button" href={guestUrl}>Continue as guest</a>
+  </div>;
 }

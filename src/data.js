@@ -1,28 +1,15 @@
 export const categories = ['Groceries', 'Shopping', 'Utilities', 'Food & dining', 'Transport', 'Other'];
 export const colors = ['#697565', '#8E9788', '#B5A58C', '#A4A99A', '#C5BBA9', '#7F8A74'];
-export const months = ['2026-11', '2026-10'];
 export const statuses = ['Verified', 'Needs review'];
+export const currencies = {
+  INR: 'Indian Rupee',
+  USD: 'US Dollar',
+  EUR: 'Euro',
+  GBP: 'British Pound',
+};
 
-const entries = [
-  [28, 'Fresh Mart', 1250, 0], [26, 'City Power', 2180, 2], [24, 'Urban Store', 3499, 1, 1],
-  [23, 'Daily Basket', 860, 0], [22, 'Cafe Corner', 540, 3], [21, 'Metro Transit', 320, 4],
-  [20, 'Home Needs', 1301, 1, 1], [18, 'Green Grocery', 1740, 0], [18, 'The Lunch Room', 610, 3],
-  [17, 'Metro Transit', 170, 4], [16, 'Corner Pharmacy', 460, 5, 1], [15, 'Brew House', 320, 3],
-  [14, 'Fresh Mart', 800, 0], [13, 'Metro Transit', 150, 4], [12, 'Daily Basket', 430, 0],
-  [11, 'Water Board', 540, 2], [10, 'Cafe Corner', 190, 3], [9, 'Green Grocery', 540, 0],
-  [8, 'Metro Transit', 250, 4], [7, 'Cafe Corner', 320, 3], [6, 'City Internet', 750, 2],
-  [4, 'Fresh Mart', 620, 0], [3, 'The Lunch Room', 410, 3], [2, 'Metro Transit', 170, 4],
-];
-const makeRecords = (rows, month, start) => rows.map(([day, merchant, amount, category, review], i) => ({
-  id: month + '-' + i, merchant, amount, category: categories[category],
-  date: month + '-' + String(day).padStart(2, '0'), invoice: 'INV-' + (start - i),
-  status: statuses[review || 0], sample: true,
-}));
-export const seed = [
-  ...makeRecords(entries, '2026-11', 1024),
-  ...makeRecords([[28,'Fresh Mart',5100,0],[24,'Urban Store',4680,1],[20,'City Power',2190,2],[15,'The Lunch Room',1660,3],[10,'Daily Basket',5150,0],[3,'Metro Transit',1240,4]],'2026-10',1000),
-];
-export const money = (amount, locale = 'en-IN') => new Intl.NumberFormat(locale, { style: 'currency', currency: 'INR', maximumFractionDigits: Number.isInteger(amount) ? 0 : 2 }).format(amount);
+export const currencyCode = (value, fallback = 'INR') => Object.hasOwn(currencies, value) ? value : fallback;
+export const money = (amount, locale = 'en-IN', currency = 'INR') => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: Number.isInteger(amount) ? 0 : 2 }).format(amount);
 export const sum = (rows) => Math.round(rows.reduce((total, row) => total + row.amount, 0) * 100) / 100;
 export const monthLabel = (month) => new Date(month + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 export const dateLabel = (date) => new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

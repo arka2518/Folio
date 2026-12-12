@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
+import { currencyCode } from './data.js';
 
 const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const officeRelationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -6,7 +7,7 @@ const packageRelationships = 'http://schemas.openxmlformats.org/package/2006/rel
 const workbookMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const workbookPartMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
 const worksheetPartMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
-const headers = ['Merchant', 'Date', 'Category', 'Invoice ID', 'Amount (INR)', 'Status'];
+const headers = ['Merchant', 'Date', 'Category', 'Invoice ID', 'Amount', 'Status', 'Currency'];
 
 function escapeCellText(value) {
   return String(value ?? '')
@@ -21,7 +22,7 @@ function escapeCellText(value) {
 function worksheetRow(values, index) {
   const row = index + 1;
   const cells = values.map((value, column) => {
-    const reference = `${'ABCDEF'[column]}${row}`;
+    const reference = `${'ABCDEFG'[column]}${row}`;
     if (column === 4 && Number.isFinite(value)) {
       return `<c r="${reference}"><v>${value}</v></c>`;
     }
@@ -31,8 +32,8 @@ function worksheetRow(values, index) {
 }
 
 export function exportExcel(rows) {
-  const values = [headers, ...rows.map(({ merchant, date, category, invoice, amount, status }) =>
-    [merchant, date, category, invoice, amount, status])];
+  const values = [headers, ...rows.map(({ merchant, date, category, invoice, amount, status, currency }) =>
+    [merchant, date, category, invoice, amount, status, currencyCode(currency)])];
   const files = {
     '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
       <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
