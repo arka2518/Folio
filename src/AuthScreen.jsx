@@ -87,3 +87,4 @@ function LoginPreview({ registering, guestUrl }) {
     <a className="button" href={guestUrl}>Continue as guest</a>
   </div>;
 }
+
