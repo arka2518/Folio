@@ -1,7 +1,6 @@
 import {
   Camera, UserRound, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenText, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, CircleAlert, FileText, LogIn, Plus, ReceiptText, ScanLine, Search, Send, Settings, Sparkles, Wallet, X, ShoppingBasket, Zap, ShoppingBag, Coffee, TrainFront
 } from 'lucide-react';
-import { ClerkFailed, ClerkLoaded, ClerkLoading, ClerkProvider, SignOutButton, useUser } from '@clerk/react';
 import AuthScreen from './AuthScreen.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -20,25 +19,20 @@ const categoryIcons = [ShoppingBasket, ShoppingBag, Zap, Coffee, TrainFront, Rec
 const currencyOptions = Object.entries(currencies).map(([code, name]) => <option key={code} value={code}>{code} — {name}</option>);
 
 const NumberFormatContext = React.createContext({ locale:'en-IN', currency:'INR' });
-const AccountStorageContext = React.createContext(null);
 const guestStoragePrefix = 'folio.guest.';
 function useMoney() {
   const { locale, currency } = React.useContext(NumberFormatContext);
   return (amount, code = currency) => money(amount, locale, code);
 }
 
-function useAccountStorageKey(key) {
-  const accountId = React.useContext(AccountStorageContext);
-  return accountId ? 'folio.account.' + accountId + '.' + key : guestStoragePrefix + key;
-}
-
 function useStored(key, fallback, restore = (value) => value) {
-  const storageKey = useAccountStorageKey(key);
+  const storageKey = guestStoragePrefix + key;
   const [value, setValue] = useState(() => {
     try {
-      const stored = localStorage.getItem(storageKey) ?? (storageKey.startsWith(guestStoragePrefix)
-        ? localStorage.getItem('folio.' + key) ?? localStorage.getItem('ledger.' + key) ?? localStorage.getItem('ledger' + key)
-        : null);
+      const stored = localStorage.getItem(storageKey)
+        ?? localStorage.getItem('folio.' + key)
+        ?? localStorage.getItem('ledger.' + key)
+        ?? localStorage.getItem('ledger' + key);
       return restore(JSON.parse(stored) ?? fallback);
     }
     catch { return fallback; }
@@ -377,7 +371,7 @@ function SettingsSwitch({ label, checked, onToggle }) {
 }
 
 function ProfileCard({ notify, profile, setProfile }) {
-  const storageKey = useAccountStorageKey('profile');
+  const storageKey = guestStoragePrefix + 'profile';
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -499,7 +493,7 @@ function MonthlyBudget({ budget, setBudget, currency, notify }) {
   </form>;
 }
 
-function Preferences({ profile, setProfile, currency, setCurrency, budget, setBudget, notify, exportRows, clearRows, signedIn }) {
+function Preferences({ profile, setProfile, currency, setCurrency, budget, setBudget, notify, exportRows, clearRows }) {
   const [feedback, setFeedback] = useStored('feedback-draft', '');
   const [alerts, setAlerts] = useStored('notification-preferences', { invoice:true, summary:true, email:false });
   const [editing, setEditing] = useState('');
@@ -540,10 +534,6 @@ function Preferences({ profile, setProfile, currency, setCurrency, budget, setBu
           <h2>Feedback</h2>
           <div className="setting-line"><span>Share feedback by email</span><Button onClick={() => setEditing('Feedback')}>Write feedback</Button></div>
         </section>
-        {signedIn && <section className="settings-section">
-          <h2>Sign out</h2>
-          <div className="setting-line"><span>End your Folio session</span><SignOutButton redirectUrl={baseUrl}><Button type="button">Sign out</Button></SignOutButton></div>
-        </section>}
       </div>
     </article>
     {editing === 'Delete transactions' && <Dialog title={editing} close={() => setEditing('')}>
@@ -574,15 +564,10 @@ function focusAccountProfile() {
   document.getElementById('account-profile')?.focus();
 }
 
-function App({ account }) {
+function App() {
   const [format] = useStored('number-format', 'en-IN');
   const [currency, setCurrency] = useStored('default-currency', 'INR', currencyCode);
-  const [profile, setProfile] = useStored('profile', {
-    name:account?.fullName || '',
-    email:account?.primaryEmailAddress?.emailAddress || '',
-    phone:'',
-    photo:account?.imageUrl || '',
-  });
+  const [profile, setProfile] = useStored('profile', { name:'', email:'', phone:'', photo:'' });
   const [route, setRoute] = useState(readRoute);
   const page = route === accountPreferencesRoute ? 'settings' : route;
   const currentMonth = today().slice(0, 7);
@@ -688,7 +673,7 @@ function App({ account }) {
         <button ref={menuButton} className="icon-button mobile-menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>{drawer ? <X size={18}/> : <BookOpenText size={18}/>}</button>
         <div className="top-actions">
           <ThemeToggle darkMode={dark} onToggle={() => setTheme(dark ? 'light' : 'dark')}/>
-          {!account && <a className="button primary" href={signInUrl}><LogIn size={16} aria-hidden="true"/>Log In</a>}
+          <a className="button primary" href={signInUrl}><LogIn size={16} aria-hidden="true"/>Log In</a>
           <Button icon={ScanLine} variant="primary" onClick={() => go('scan')}>Scan a bill</Button>
         </div>
       </header>
@@ -698,7 +683,7 @@ function App({ account }) {
         {page === 'scan' && <Scan onSave={(entry) => save(entry, true)}/>}
         {page === 'insights' && <Insights {...{rows, month, budget, period}}/>}
         {page === 'assistant' && <Assistant {...{rows, month, budget, period}}/>}
-        {page === 'settings' && <Preferences signedIn={Boolean(account)} clearRows={() => setEntries([])} {...{profile, setProfile, currency, setCurrency, budget, setBudget, notify}} exportRows={() => download(sorted)}/>}
+        {page === 'settings' && <Preferences clearRows={() => setEntries([])} {...{profile, setProfile, currency, setCurrency, budget, setBudget, notify}} exportRows={() => download(sorted)}/>}
       </div></main>
     </div>
     {exportUrl && <Dialog className="export-dialog" title="Your Ledger is ready" close={() => setExportUrl('')}>
@@ -716,33 +701,9 @@ const baseUrl = import.meta.env.BASE_URL;
 const signInUrl = baseUrl + 'sign-in';
 const signUpUrl = baseUrl + 'sign-up';
 
-function GuestWorkspace({ clerkReady = false }) {
-  const path = location.pathname.replace(/\/$/, '');
-  if (path === signInUrl || path === signUpUrl) {
-    return <AuthScreen {...{ signInUrl, signUpUrl, clerkReady }} guestUrl={baseUrl}/>;
-  }
-  return <App/>;
-}
-
-function AuthWorkspace() {
-  const { isLoaded, isSignedIn, user } = useUser();
-  if (!isLoaded) return null;
-  if (!isSignedIn || !user) return <GuestWorkspace clerkReady/>;
-
-  return <AccountStorageContext.Provider key={user.id} value={user.id}>
-    <App account={user}/>
-  </AccountStorageContext.Provider>;
-}
-
-const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
+const path = location.pathname.replace(/\/$/, '');
 createRoot(document.getElementById('root')).render(
-  publishableKey
-    ? <ClerkProvider publishableKey={publishableKey} signInUrl={signInUrl} signUpUrl={signUpUrl}
-        signInFallbackRedirectUrl={baseUrl} signUpFallbackRedirectUrl={baseUrl} afterSignOutUrl={baseUrl}
-        appearance={{ variables:{ colorPrimary:'#5b6a57' } }}>
-        <ClerkLoading><main className="auth-screen"><p role="status">Loading Folio…</p></main></ClerkLoading>
-        <ClerkFailed><GuestWorkspace/></ClerkFailed>
-        <ClerkLoaded><AuthWorkspace/></ClerkLoaded>
-      </ClerkProvider>
-    : <GuestWorkspace/>
+  path === signInUrl || path === signUpUrl
+    ? <AuthScreen signInUrl={signInUrl} signUpUrl={signUpUrl} guestUrl={baseUrl}/>
+    : <App/>
 );

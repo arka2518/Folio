@@ -489,11 +489,11 @@ progress { accent-color:var(--sage); }
 }
 .login-hero {
   grid-column:1; z-index:2; overflow:hidden;
-  padding:24px; border-radius:0 20px 20px 0;
+  padding:24px; border-radius:20px;
   background:#212625; color:#f9f9f9;
 }
 .login-card[data-view="register"] .login-hero {
-  transform:translateX(100%); border-radius:20px 0 0 20px;
+  transform:translateX(100%);
 }
 .auth-wave { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:#b4bd9c; opacity:.17; pointer-events:none; }
 .login-hero-content { position:relative; display:grid; justify-items:center; gap:16px; text-align:center; }
@@ -520,6 +520,15 @@ progress { accent-color:var(--sage); }
 .login-preview fieldset { width:100%; min-width:0; border:0; margin:0; padding:0 8px; display:grid; gap:10px; }
 .login-preview label { display:grid; gap:4px; font-size:12px; color:var(--muted); }
 .login-preview fieldset button { justify-self:center; }
+.login-password { display:grid; gap:4px; }
+.login-password-input { position:relative; }
+.login-password-input input { padding-inline-end:44px; }
+.login-password-input button {
+  position:absolute; inset-inline-end:4px; top:50%; transform:translateY(-50%);
+  width:32px; height:32px; display:grid; place-items:center; padding:0;
+  border:0; border-radius:6px; background:transparent; color:var(--muted);
+}
+.login-password-input button:hover { background:var(--hover); color:var(--ink); }
 @media (max-width:650px) {
   .auth-screen { padding:14px; }
   .login-card { max-width:440px; height:clamp(540px,calc(100dvh - 28px),690px); grid-template-columns:minmax(0,1fr); grid-template-rows:178px minmax(0,1fr); }
