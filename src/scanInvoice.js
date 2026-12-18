@@ -23,18 +23,30 @@ function reviewValues(result) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) {
     throw new Error('Invalid scan response');
   }
-  const { merchant, date, amount, invoice, category, currency } = result;
+  const { itemName, date, amount, invoice, category, currency, items } = result;
   const dateValue = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '';
   const parsedDate = Date.parse(dateValue);
   const amountValue = typeof amount === 'string' || typeof amount === 'number' ? Number(amount) : NaN;
+  const lineItems = Array.isArray(items) ? items.flatMap((item) => {
+    if (!item || typeof item.name !== 'string' || !item.name.trim()) return [];
+    const price = typeof item.amount === 'number' || typeof item.amount === 'string' ? Number(item.amount) : NaN;
+    return [{
+      name: item.name.trim().slice(0, 100),
+      amount: Number.isFinite(price) && price > 0 ? String(price) : '',
+      category: categories.includes(item.category) ? item.category : 'Other',
+      invoice: typeof item.invoice === 'string' ? item.invoice.trim().slice(0, 80) : undefined,
+    }];
+  }) : [];
   return {
     ...newRecord(),
-    merchant: typeof merchant === 'string' ? merchant.trim().slice(0, 100) : '',
+    itemName: (typeof itemName === 'string' ? itemName.trim().slice(0, 100) : '') ||
+      (lineItems.length === 1 ? lineItems[0].name : ''),
     date: Number.isFinite(parsedDate) && new Date(parsedDate).toISOString().slice(0, 10) === dateValue ? dateValue : '',
     amount: Number.isFinite(amountValue) && amountValue > 0 ? String(amountValue) : '',
     invoice: typeof invoice === 'string' ? invoice.slice(0, 80) : '',
     category: categories.includes(category) ? category : 'Other',
     currency: currencyCode(currency, null),
+    items: lineItems,
   };
 }
 

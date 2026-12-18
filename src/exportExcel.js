@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import { currencyCode } from './data.js';
+import { currencyCode, transactionName } from './data.js';
 
 const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const officeRelationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -7,7 +7,7 @@ const packageRelationships = 'http://schemas.openxmlformats.org/package/2006/rel
 const workbookMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const workbookPartMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
 const worksheetPartMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
-const headers = ['Merchant', 'Date', 'Category', 'Invoice ID', 'Amount', 'Status', 'Currency'];
+const headers = ['Item', 'Date', 'Category', 'Invoice ID', 'Amount', 'Status', 'Currency'];
 
 function escapeCellText(value) {
   return String(value ?? '')
@@ -32,8 +32,8 @@ function worksheetRow(values, index) {
 }
 
 export function exportExcel(rows) {
-  const values = [headers, ...rows.map(({ merchant, date, category, invoice, amount, status, currency }) =>
-    [merchant, date, category, invoice, amount, status, currencyCode(currency)])];
+  const values = [headers, ...rows.map((row) =>
+    [transactionName(row), row.date, row.category, row.invoice, row.amount, row.status, currencyCode(row.currency)])];
   const files = {
     '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
       <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>

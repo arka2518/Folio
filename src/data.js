@@ -19,5 +19,7 @@ export const ranks = (rows) => categories.map((label, index) => ({
 })).filter((item) => item.total > 0).sort((a, b) => b.total - a.total);
 
 export function newRecord() {
-  return { merchant:'', date:today(), category:'Other', invoice:'', amount:'', status:'Verified' };
+  return { itemName:'', date:today(), category:'Other', invoice:'', amount:'', status:'Verified' };
 }
+
+export const transactionName = (entry) => entry.itemName || entry.merchant || '';

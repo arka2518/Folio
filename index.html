@@ -2,14 +2,157 @@
 <html lang="en">
   <head>
     <link rel="icon" type="image/svg+xml" href="/src/assets/Folio.svg" />
-<meta charset="UTF-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#181c14" />
     <meta name="description" content="Track expenses, review invoices, and understand your spending with Folio" />
     <title>Folio — Expense workspace</title>
+    <!-- Keep the first loading screen available before the app bundle arrives. -->
+    <style>
+      .folio-startup {
+        --loading-canvas:#f5f1e9; --loading-card:#fffdf9; --loading-shape:#e7e0d5;
+        --loading-rail:#181c14; --loading-rail-shape:#414b3c; --loading-rail-width:244px;
+        min-height:100vh; background:var(--loading-canvas);
+      }
+      .folio-startup[data-theme="dark"] {
+        --loading-canvas:#171b17; --loading-card:#202620; --loading-shape:#394238;
+        --loading-rail:#10140f; --loading-rail-shape:#343e32;
+      }
+      .folio-startup *, .folio-startup { box-sizing:border-box; }
+      body:has(.folio-startup) { margin:0; }
+      .startup-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+      .folio-startup[data-failed] { display:grid; place-items:center; }
+      .folio-startup[data-failed] .startup-status { position:static; width:auto; height:auto; clip-path:none; padding:24px; color:var(--loading-rail-shape); }
+      .folio-startup[data-theme="dark"][data-failed] .startup-status { color:#edf0e8; }
+      .startup-workspace { display:grid; grid-template-columns:var(--loading-rail-width) minmax(0,1fr); min-height:100vh; }
+      .startup-sidebar { background:var(--loading-rail); padding:27px 17px; }
+      .startup-sidebar .startup-shape { background:var(--loading-rail-shape); height:38px; margin-bottom:8px; }
+      .startup-sidebar .startup-brand { width:65%; height:42px; margin-bottom:46px; }
+      .startup-topbar { display:flex; justify-content:flex-end; gap:9px; align-items:center; height:56px; padding:0 38px; border-bottom:1px solid var(--loading-shape); }
+      .startup-topbar .startup-shape { width:clamp(52px,14vw,108px); height:34px; border-radius:20px; }
+      .startup-page { max-width:1500px; margin:auto; padding:34px 38px 50px; }
+      .startup-heading { margin-bottom:23px; }
+      .startup-shape { display:block; height:14px; width:100%; border-radius:6px; background:var(--loading-shape); animation:folio-startup-pulse 1.5s ease-in-out infinite alternate; }
+      .startup-title { width:min(180px,55%); height:32px; }
+      .startup-subtitle { width:min(245px,78%); margin-top:8px; }
+      .startup-metrics,.startup-panels { display:grid; gap:16px; margin-bottom:16px; }
+      .startup-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+      .startup-panels { grid-template-columns:minmax(0,1.65fr) minmax(0,.85fr); }
+      .startup-card { padding:18px; background:var(--loading-card); border-radius:16px; }
+      .startup-card .startup-shape + .startup-shape { margin-top:10px; }
+      .startup-metrics .startup-card { min-height:126px; }
+      .startup-metrics .startup-shape:nth-child(2) { width:48%; height:30px; }
+      .startup-chart { height:160px; }
+      .startup-row { height:34px; }
+      .startup-account { display:none; min-height:100dvh; place-items:center; padding:24px; }
+      .startup-account-card { width:min(840px,100%); height:clamp(520px,calc(100dvh - 48px),600px); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:hidden; border-radius:24px; background:var(--loading-card); }
+      .startup-account-hero { grid-column:1; grid-row:1; background:#212625; border-radius:20px; }
+      .startup-account-fields { grid-column:2; grid-row:1; display:grid; align-content:center; gap:14px; padding:clamp(24px,6vw,72px); }
+      .startup-account-fields .startup-shape { height:40px; }
+      .folio-startup[data-page="sign-up"] .startup-account-hero { grid-column:2; }
+      .folio-startup[data-page="sign-up"] .startup-account-fields { grid-column:1; }
+      .folio-startup:is([data-page="sign-in"],[data-page="sign-up"]) .startup-workspace { display:none; }
+      .folio-startup:is([data-page="sign-in"],[data-page="sign-up"]) .startup-account { display:grid; }
+      .folio-startup:not([data-page="overview"],[data-page="insights"]) .startup-metrics,
+      .folio-startup:not([data-page="overview"],[data-page="insights"],[data-page="scan"]) .startup-panels { display:none; }
+      .folio-startup:is([data-page="insights"],[data-page="scan"]) .startup-list { display:none; }
+      .folio-startup[data-failed] :is(.startup-workspace,.startup-account) { display:none; }
+      @keyframes folio-startup-pulse { to { opacity:.55; } }
+      @media (max-width:1100px) {
+        .startup-page,.startup-topbar { padding-inline:25px; }
+        .startup-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .startup-panels { grid-template-columns:minmax(0,1fr); }
+      }
+      @media (max-width:760px) {
+        .startup-workspace { display:block; }
+        .startup-sidebar { display:none; }
+        .startup-topbar { padding-inline:16px; }
+        .startup-page { padding:26px 16px 40px; }
+      }
+      @media (max-width:650px) {
+        .startup-account { padding:14px; }
+        .startup-account-card { max-width:440px; height:clamp(540px,calc(100dvh - 28px),690px); grid-template-columns:minmax(0,1fr); grid-template-rows:178px minmax(0,1fr); }
+        .folio-startup .startup-account .startup-account-hero { grid-area:1 / 1; }
+        .folio-startup .startup-account .startup-account-fields { grid-area:2 / 1; }
+      }
+      @media (max-width:560px) {
+        .startup-metrics { grid-template-columns:minmax(0,1fr); gap:12px; }
+        .startup-metrics .startup-card { min-height:109px; }
+      }
+      @media (prefers-reduced-motion:reduce) { .startup-shape { animation:none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root">
+      <div class="folio-startup" data-page="overview">
+        <span class="startup-status" role="status">Loading Folio…</span>
+        <div class="startup-workspace" aria-hidden="true">
+          <div class="startup-sidebar">
+            <span class="startup-shape startup-brand"></span>
+            <span class="startup-shape"></span><span class="startup-shape"></span><span class="startup-shape"></span>
+            <span class="startup-shape"></span><span class="startup-shape"></span><span class="startup-shape"></span>
+          </div>
+          <div>
+            <div class="startup-topbar"><span class="startup-shape"></span><span class="startup-shape"></span><span class="startup-shape"></span></div>
+            <div class="startup-page">
+              <div class="startup-heading"><span class="startup-shape startup-title"></span><span class="startup-shape startup-subtitle"></span></div>
+              <div class="startup-metrics">
+                <div class="startup-card"><span class="startup-shape"></span><span class="startup-shape"></span></div>
+                <div class="startup-card"><span class="startup-shape"></span><span class="startup-shape"></span></div>
+                <div class="startup-card"><span class="startup-shape"></span><span class="startup-shape"></span></div>
+                <div class="startup-card"><span class="startup-shape"></span><span class="startup-shape"></span></div>
+              </div>
+              <div class="startup-panels">
+                <div class="startup-card"><span class="startup-shape startup-subtitle"></span><span class="startup-shape startup-chart"></span></div>
+                <div class="startup-card"><span class="startup-shape startup-subtitle"></span><span class="startup-shape startup-row"></span><span class="startup-shape startup-row"></span><span class="startup-shape startup-row"></span></div>
+              </div>
+              <div class="startup-card startup-list"><span class="startup-shape startup-subtitle"></span><span class="startup-shape startup-row"></span><span class="startup-shape startup-row"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="startup-account" aria-hidden="true">
+          <div class="startup-account-card">
+            <div class="startup-account-hero"></div>
+            <div class="startup-account-fields"><span class="startup-shape"></span><span class="startup-shape"></span><span class="startup-shape"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const startup = document.querySelector('.folio-startup');
+      const screen = location.pathname.split('/').filter(Boolean).pop();
+      const section = location.hash.slice(1);
+      if (screen === 'sign-in' || screen === 'sign-up') startup.dataset.page = screen;
+      else if (['transactions', 'scan', 'insights', 'assistant', 'settings', 'settings/profile'].includes(section)) startup.dataset.page = section;
+
+      try {
+        const read = (key) => JSON.parse(localStorage.getItem('folio.guest.' + key)
+          ?? localStorage.getItem('folio.' + key)
+          ?? localStorage.getItem('ledger.' + key)
+          ?? localStorage.getItem('ledger' + key));
+        const theme = read('theme');
+        if (screen !== 'sign-in' && screen !== 'sign-up') {
+          if (theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+            startup.dataset.theme = 'dark';
+            document.documentElement.dataset.theme = 'dark';
+          }
+          const width = read('sidebar-width');
+          if (read('collapsed')) startup.style.setProperty('--loading-rail-width', '76px');
+          else if (Number.isFinite(width)) startup.style.setProperty('--loading-rail-width', Math.min(360, Math.max(232, width)) + 'px');
+        }
+      } catch {
+        // The default skeleton works when browser storage is unavailable.
+      }
+    </script>
+    <script type="module">
+      import('./src/main.jsx').catch((error) => {
+        const loading = document.querySelector('.folio-startup');
+        if (loading) {
+          loading.dataset.failed = '';
+          loading.querySelector('.startup-status').textContent = 'Folio couldn’t load. Refresh the page to try again.';
+        }
+        console.error(error);
+      });
+    </script>
   </body>
 </html>

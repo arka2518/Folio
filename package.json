@@ -19,6 +19,7 @@
     "tesseract.js-core": "^7.0.0"
   },
   "devDependencies": {
+    "react-scan": "^0.5.7",
     "vite": "^7.0.0"
   }
 }

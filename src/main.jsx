@@ -1,5 +1,5 @@
 import {
-  Camera, UserRound, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenText, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, CircleAlert, FileText, LogIn, Plus, ReceiptText, ScanLine, Search, Send, Settings, Sparkles, Wallet, X, ShoppingBasket, Zap, ShoppingBag, Coffee, TrainFront
+  Camera, UserRound, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenText, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, CircleAlert, FileText, LogIn, Plus, ReceiptText, ScanLine, Search, Send, Settings, Sparkles, Trash2, Wallet, X, ShoppingBasket, Zap, ShoppingBag, Coffee, TrainFront
 } from 'lucide-react';
 import AuthScreen from './AuthScreen.jsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -8,15 +8,17 @@ import '@fontsource-variable/inter';
 import Sidebar, { accountPreferencesRoute, clampSidebarWidth, IconButton, navigation } from './components/Sidebar.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import ScanBill from './components/ScanBill.jsx';
+import InvoiceItems, { blankInvoiceItem } from './components/InvoiceItems.jsx';
 import assistantIcon from './assets/assistant.svg';
 import './style.css';
 import { exportExcel } from './exportExcel.js';
 import { scanFileError, scanInvoice } from './scanInvoice.js';
 import { categories, colors, currencies, currencyCode, dateLabel, money, monthLabel,
-  newRecord, ranks, statuses, sum, today } from './data.js';
+  newRecord, ranks, statuses, sum, today, transactionName } from './data.js';
 
 const categoryIcons = [ShoppingBasket, ShoppingBag, Zap, Coffee, TrainFront, ReceiptText];
 const currencyOptions = Object.entries(currencies).map(([code, name]) => <option key={code} value={code}>{code} — {name}</option>);
+const categoryOptions = categories.map((category) => <option key={category}>{category}</option>);
 
 const NumberFormatContext = React.createContext({ locale:'en-IN', currency:'INR' });
 const guestStoragePrefix = 'folio.guest.';
@@ -116,13 +118,23 @@ function CategoryPanel({ rows, action }) {
     {action && <button className="text-button category-link" onClick={action}>View insights <ArrowRight size={15}/></button>}
   </section>;
 }
-function LedgerTable({ rows, onSelect }) {
+function LedgerTable({ rows, onSelect, onDelete }) {
   const money = useMoney();
   return <div className="table-scroll" tabIndex={0} aria-label="Transactions table"><table>
-    <thead><tr><th>Vendor</th><th>Date</th><th>Category</th><th className="amount">Amount</th><th>Status</th><th><span className="sr-only">Details</span></th></tr></thead>
+    <thead><tr><th>Item</th><th>Date</th><th>Category</th><th className="amount">Amount</th><th>Status</th><th><span className="sr-only">Transaction actions</span></th></tr></thead>
     <tbody>{rows.map((row) => {
       const Mark = categoryIcons[categories.indexOf(row.category)] || ReceiptText;
-      return <tr key={row.id} onClick={() => onSelect(row)}><td><div className="merchant"><span className="merchant-mark"><Mark size={17}/></span><div><strong>{row.merchant}</strong><small>{row.invoice || 'Manual entry'}</small></div></div></td><td>{dateLabel(row.date)}</td><td>{row.category}</td><td className="amount">{money(row.amount, currencyCode(row.currency))}</td><td><Badge status={row.status}/></td><td><button className="row-button" aria-label={`Open ${row.merchant} transaction`} onClick={(event) => { event.stopPropagation(); onSelect(row); }}><ChevronRight size={15}/></button></td></tr>;
+      const label = transactionName(row);
+      return <tr key={row.id} onClick={() => onSelect(row)}>
+        <td><div className="merchant"><span className="merchant-mark"><Mark size={17}/></span><div><strong>{label}</strong><small>{row.invoice || 'Manual entry'}</small></div></div></td>
+        <td>{dateLabel(row.date)}</td><td>{row.category}</td>
+        <td className="amount">{money(row.amount, currencyCode(row.currency))}</td>
+        <td><Badge status={row.status}/></td>
+        <td><div className="ledger-row-actions">
+          {onDelete && <button type="button" className="row-button ledger-delete" aria-label={`Delete ${label} transaction`} title="Delete transaction" onClick={(event) => { event.stopPropagation(); onDelete(row); }}><Trash2 size={15}/></button>}
+          <button type="button" className="row-button" aria-label={`Open ${label} transaction`} onClick={(event) => { event.stopPropagation(); onSelect(row); }}><ChevronRight size={15}/></button>
+        </div></td>
+      </tr>;
     })}</tbody></table></div>;
 }
 function Overview({ rows, month, previous, budget, period, go, review, onSelect, exportRows }) {
@@ -156,52 +168,103 @@ function Overview({ rows, month, previous, budget, period, go, review, onSelect,
     </section>
   </>;
 }
-function Transactions({ rows, filters, update, onSelect, onAdd, exportRows }) {
+function Transactions({ rows, filters, update, onSelect, onAdd, onDelete, exportRows }) {
   const { query, category, status, month, currency } = filters;
-  const visible = rows.filter((row) => `${row.merchant} ${row.invoice}`.toLowerCase().includes(query.trim().toLowerCase()) && (!category || row.category === category) && (!status || row.status === status) && (!month || row.date.startsWith(month)) && (!currency || currencyCode(row.currency) === currency));
+  const visible = rows.filter((row) => `${transactionName(row)} ${row.invoice}`.toLowerCase().includes(query.trim().toLowerCase()) && (!category || row.category === category) && (!status || row.status === status) && (!month || row.date.startsWith(month)) && (!currency || currencyCode(row.currency) === currency));
   return <>
     <Heading title="Transactions" subtitle="Search, filter, and review your recorded expenses"><Button icon={ArrowDownToLine} onClick={exportRows}>Export Excel</Button><Button icon={Plus} variant="primary" onClick={onAdd}>Add transaction</Button></Heading>
     <section className="card invoice-sheet ledger-sheet">
       <PanelHead title="Transaction ledger" subtitle={`Showing ${visible.length} of ${rows.length} transactions`} />
       <div className="filters">
-        <label className="search"><Search size={16}/><input aria-label="Search transactions" placeholder="Search vendor or invoice" value={query} onChange={(e) => update({ query:e.target.value })}/></label>
+        <label className="search"><Search size={16}/><input aria-label="Search transactions" placeholder="Search item or invoice" value={query} onChange={(e) => update({ query:e.target.value })}/></label>
         <select aria-label="Filter by category" value={category} onChange={(e) => update({ category:e.target.value })}><option value="">All categories</option>{categories.map((x) => <option key={x}>{x}</option>)}</select>
         <select aria-label="Filter by status" value={status} onChange={(e) => update({ status:e.target.value })}><option value="">Status</option>{statuses.map((x) => <option key={x}>{x}</option>)}</select>
         <select aria-label="Filter by currency" value={currency} onChange={(e) => update({ currency:e.target.value })}><option value="">All currencies</option>{Object.keys(currencies).map((code) => <option key={code}>{code}</option>)}</select>
         {month && <span className="muted">{monthLabel(month)}</span>}
         {(query || category || status || month || currency) && <button className="text-button" onClick={() => update(initialFilters)}>Clear filters</button>}
       </div>
-      {visible.length ? <LedgerTable rows={visible} onSelect={onSelect}/> : <div className="empty-state"><Search size={24}/><strong>No matching transactions</strong><span>Change the filters or add an expense</span></div>}
+      {visible.length ? <LedgerTable rows={visible} onSelect={onSelect} onDelete={onDelete}/> : <div className="empty-state"><Search size={24}/><strong>No matching transactions</strong><span>Change the filters or add an expense</span></div>}
     </section>
   </>;
 }
 
 function EntryForm({ initial, onSave, scan = false }) {
   const { currency } = React.useContext(NumberFormatContext);
+  const { items: extractedItems = [], ...initialEntry } = initial;
   const [form, setForm] = useState(() => ({
-    ...initial,
+    ...initialEntry,
+    itemName: transactionName(initial),
     currency: currencyCode(initial.currency, initial.id ? 'INR' : currency),
   }));
+  const [split, setSplit] = useState(false);
+  const [items, setItems] = useState(() => extractedItems.map((item, index) => ({
+    ...item, id:index, invoice:item.invoice ?? initial.invoice ?? '',
+  })));
+  const firstItem = items[0];
+  function updateItem(id, field, value) {
+    setItems((current) => current.map((item) => item.id === id ? { ...item, [field]:value } : item));
+  }
+  const completeItems = items.length > 0 && items.every((item) => {
+    const amount = Number(item.amount);
+    return item.name.trim() && Number.isFinite(amount) && amount > 0 &&
+      Math.abs(amount * 100 - Math.round(amount * 100)) < 0.000001;
+  });
+  function chooseSplit() {
+    if (!items.length) setItems([{ ...blankInvoiceItem(), name:form.itemName, invoice:form.invoice }]);
+    setSplit(true);
+  }
   const set = (e) => setForm({ ...form, [e.target.name]:e.target.value });
   const submit = (e) => {
     e.preventDefault();
-    if (!form.merchant.trim()) {
-      const input = e.currentTarget.elements.merchant;
-      input.setCustomValidity('Enter a vendor name');
+    if (!split && !form.itemName.trim()) {
+      const input = e.currentTarget.elements.itemName;
+      input.setCustomValidity('Enter an item name');
       input.reportValidity();
       return;
     }
-    onSave({ ...form, merchant:form.merchant.trim(), invoice:form.invoice.trim(), amount:Number(form.amount), status:'Verified' });
+    const entry = { ...form, itemName:form.itemName.trim(), invoice:form.invoice.trim(), amount:Number(form.amount), status:'Verified' };
+    if (split) {
+      if (!completeItems) return;
+      onSave(items.map(({ name, amount, category, invoice }) => ({
+        ...entry, itemName:name.trim(), amount:Number(amount), category, invoice:invoice.trim(),
+      })));
+      return;
+    }
+    onSave(entry);
   };
   return <form className="entry-form" onSubmit={submit}>
-    <label className="full">Vendor<input name="merchant" required maxLength="100" value={form.merchant} onChange={(e) => { e.target.setCustomValidity(''); set(e); }} placeholder="Vendor name"/></label>
-    <label>Amount<input name="amount" type="number" min="0.01" step="0.01" required value={form.amount} onChange={set} placeholder="0.00"/></label>
+    {scan && <div className="invoice-category-mode full" role="group" aria-label="Categorize this bill">
+      <Button type="button" aria-pressed={!split} onClick={() => setSplit(false)}>Whole bill</Button>
+      <Button type="button" aria-pressed={split} onClick={chooseSplit}>By item</Button>
+    </div>}
+    {!split && <label className="full">Item<input name="itemName" required maxLength="100" value={form.itemName} onChange={(e) => { e.target.setCustomValidity(''); set(e); }} placeholder="Item name"/></label>}
+    {split && <label className="full">Item name<input required pattern=".*\S.*" maxLength="100" value={firstItem.name} onChange={(e) => updateItem(firstItem.id, 'name', e.target.value)} placeholder="Item name"/></label>}
+    <label>Amount<input name="amount" type="number" min="0.01" step="0.01" required value={split ? firstItem.amount : form.amount} onChange={split ? (e) => updateItem(firstItem.id, 'amount', e.target.value) : set} placeholder="0.00"/></label>
     <label>Currency<select name="currency" value={form.currency} onChange={set}>{currencyOptions}</select></label>
     <label>Invoice date<input name="date" type="date" required value={form.date} onChange={set}/></label>
-    <label>Category<select name="category" value={form.category} onChange={set}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
-    <label>Invoice ID<input name="invoice" maxLength="80" value={form.invoice} onChange={set} placeholder="Optional"/></label>
-    <div className="form-actions full"><Button variant="primary" icon={Check} type="submit">{scan ? 'Confirm and add to ledger' : initial.status === statuses[1] ? 'Verify and save' : 'Save transaction'}</Button></div>
+    {!split && <label>Category<select name="category" value={form.category} onChange={set}>{categoryOptions}</select></label>}
+    <label>Invoice ID<input name="invoice" maxLength="80" value={split ? firstItem.invoice : form.invoice} onChange={split ? (e) => updateItem(firstItem.id, 'invoice', e.target.value) : set} placeholder="Optional"/></label>
+    {split && <>
+      <label>Category<select value={firstItem.category} onChange={(e) => updateItem(firstItem.id, 'category', e.target.value)}>{categoryOptions}</select></label>
+      {items.length > 1 && <button className="text-button full invoice-remove-first" type="button" onClick={() => setItems((current) => current.slice(1))}>Remove first item</button>}
+      <InvoiceItems items={items} setItems={setItems} categoryOptions={categoryOptions} updateItem={updateItem}/>
+      <div className="invoice-item-total full" role="status">
+        {!completeItems && <span>Enter a name and valid amount for every item</span>}
+      </div>
+    </>}
+    <div className="form-actions full"><Button variant="primary" icon={Check} type="submit" disabled={split && !completeItems}>{split ? 'Save items to ledger' : scan ? 'Confirm and add to ledger' : initial.status === statuses[1] ? 'Verify and save' : 'Save transaction'}</Button></div>
   </form>;
+}
+
+function ExtractionSkeleton() {
+  return <div className="entry-form extraction-skeleton" aria-hidden="true">
+    {['Item', 'Amount', 'Currency', 'Invoice date', 'Category', 'Invoice ID'].map((field, index) =>
+      <div className={index === 0 ? 'full' : undefined} key={field}>
+        <span className="extraction-skeleton-label"/>
+        <span className="extraction-skeleton-input"/>
+      </div>
+    )}
+  </div>;
 }
 
 function Scan({ onSave }) {
@@ -242,7 +305,7 @@ function Scan({ onSave }) {
         },
       });
       if (controller.signal.aborted) return;
-      const hasDetails = values.amount || values.merchant || values.date || values.invoice;
+      const hasDetails = values.amount || values.itemName || values.date || values.invoice || values.items.length;
       if (!hasDetails) setError('No invoice details were detected');
       setScan({ file, values, status:hasDetails ? 'review' : 'manual' });
     } catch {
@@ -270,10 +333,13 @@ function Scan({ onSave }) {
         </PanelHead>
         {preview && scan?.file && <div className="source-preview">{/\.pdf$/i.test(scan.file.name) ? <a href={preview} target="_blank" rel="noreferrer"><FileText size={17}/> Open source PDF <ArrowUpRight size={14}/></a> : <img src={preview} alt="Uploaded invoice"/>}</div>}
         {error && <div className="inline-notice" role="alert"><CircleAlert size={17}/>{error}</div>}
-        {scan?.values && <>
-          {scan.status === 'review' && <div className="inline-notice"><CircleAlert size={17}/>Check the extracted values against your invoice</div>}
-          <EntryForm initial={scan.values} onSave={onSave} scan/>
-        </>}
+        <div aria-busy={scan?.status === 'scanning'}>
+          {scan?.status === 'scanning' && <ExtractionSkeleton/>}
+          {scan?.values && <>
+            {scan.status === 'review' && <div className="inline-notice"><CircleAlert size={17}/>Check the extracted values against your invoice</div>}
+            <EntryForm initial={scan.values} onSave={onSave} scan/>
+          </>}
+        </div>
         {!scan && <div className="empty-state"><FileText size={27}/><strong>No document selected</strong><span>Extracted fields will appear here for review</span></div>}
       </section>
     </div>
@@ -537,7 +603,7 @@ function Preferences({ profile, setProfile, currency, setCurrency, budget, setBu
       </div>
     </article>
     {editing === 'Delete transactions' && <Dialog title={editing} close={() => setEditing('')}>
-      <p>Delete all transactions saved in this browser? This cannot be undone.</p>
+      <p>Delete all transactions saved in this browser? This cannot be undone</p>
       <div className="settings-buttons settings-dialog-actions"><Button onClick={() => setEditing('')}>Cancel</Button><Button variant="primary" onClick={() => { clearRows(); setEditing(''); notify('Transactions deleted'); }}>Delete transactions</Button></div>
     </Dialog>}
     {editing === 'Feedback' && <Dialog title={editing} close={() => setEditing('')}>
@@ -638,10 +704,21 @@ function App() {
       notify('Excel export failed, Please try again');
     }
   }
-  function save(entry, fromScan = false) {
-    setEntries((current) => entry.id ? current.map((old) => old.id === entry.id ? entry : old) : [{ ...entry, id:crypto.randomUUID() }, ...current]);
+  function deleteTransaction(id) {
+    setEntries((current) => current.filter((entry) => entry.id !== id));
     setModal(null);
-    notify(entry.id ? 'Transaction updated' : 'Transaction added to your ledger');
+    notify('Transaction deleted');
+  }
+  function save(entry, fromScan = false) {
+    if (entry.id) {
+      setEntries((current) => current.map((old) => old.id === entry.id ? entry : old));
+      notify('Transaction updated');
+    } else {
+      const additions = (Array.isArray(entry) ? entry : [entry]).map((row) => ({ ...row, id:crypto.randomUUID() }));
+      setEntries((current) => [...additions, ...current]);
+      notify(Array.isArray(entry) ? 'Bill items added to your ledger' : 'Transaction added to your ledger');
+    }
+    setModal(null);
     if (fromScan) go('transactions');
   }
   const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
@@ -679,7 +756,7 @@ function App() {
       </header>
       <main id="main" ref={view} tabIndex={-1}><div className="page" key={page}>
         {page === 'overview' && <Overview {...{rows, month, previous, budget, period, go}} review={() => { go('transactions'); setFilters({ ...initialFilters, status:statuses[1], month, currency }); }} onSelect={select} exportRows={() => download(monthRows)}/>}
-        {page === 'transactions' && <Transactions rows={sorted} filters={filters} update={(change) => setFilters((current) => ({ ...current, ...change }))} onSelect={select} onAdd={() => select(newRecord())} exportRows={() => download(sorted)}/>}
+        {page === 'transactions' && <Transactions rows={sorted} filters={filters} update={(change) => setFilters((current) => ({ ...current, ...change }))} onSelect={select} onAdd={() => select(newRecord())} onDelete={(entry) => setModal({ deleteEntry:entry })} exportRows={() => download(sorted)}/>}
         {page === 'scan' && <Scan onSave={(entry) => save(entry, true)}/>}
         {page === 'insights' && <Insights {...{rows, month, budget, period}}/>}
         {page === 'assistant' && <Assistant {...{rows, month, budget, period}}/>}
@@ -689,7 +766,14 @@ function App() {
     {exportUrl && <Dialog className="export-dialog" title="Your Ledger is ready" close={() => setExportUrl('')}>
       <a className="button primary" href={exportUrl} download="folio-transactions.xlsx">Download</a>
     </Dialog>}
-    {modal && <Dialog title={modal.help ? 'Using Folio' : modal.entry.id ? 'Transaction details' : 'Add a transaction'} close={() => setModal(null)}>
+    {modal?.deleteEntry && <Dialog title="Delete transaction" close={() => setModal(null)}>
+      <p>Delete <strong>{transactionName(modal.deleteEntry)}</strong> ({money(modal.deleteEntry.amount, format, currencyCode(modal.deleteEntry.currency))}, {dateLabel(modal.deleteEntry.date)}) from the ledger? This cannot be undone</p>
+      <div className="settings-buttons settings-dialog-actions">
+        <Button type="button" autoFocus onClick={() => setModal(null)}>Cancel</Button>
+        <Button type="button" className="settings-danger" onClick={() => deleteTransaction(modal.deleteEntry.id)}>Delete transaction</Button>
+      </div>
+    </Dialog>}
+    {modal && !modal.deleteEntry && <Dialog title={modal.help ? 'Using Folio' : modal.entry.id ? 'Transaction details' : 'Add a transaction'} close={() => setModal(null)}>
       {modal.help ? <div className="help-copy"><p>Add an expense manually or scan a receipt, then verify the fields before saving</p><p>Transactions and preferences are stored in this browser. Invoice text is read on your device</p><Button variant="primary" onClick={() => setModal(null)}>Got it</Button></div> :
         <>{modal.entry.id && <div className="dialog-meta"><Badge status={modal.entry.status}/></div>}<EntryForm initial={modal.entry} onSave={save}/></>}
     </Dialog>}
